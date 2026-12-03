@@ -1,0 +1,162 @@
+# 05 · API 与 AI 接入
+
+## 1. API 分类
+
+### 内部 API
+
+前端与 FastAPI 后端之间统一使用 `/api/v1`。
+
+| 领域 | API | 作用 |
+|---|---|---|
+| 认证 | `/auth` | 登录、会话、TOTP |
+| 设置 | `/settings` | 存储、备份、远程、AI |
+| 档案 | `/profile` | 教师基本信息 |
+| 今日工作台 | `/today` | 日程、待办、备忘录与首页聚合 |
+| 日程 | `/schedule` | 新建、修改、提醒规则、日期查询 |
+| 待办 | `/todos` | 新增、完成、到期提醒、来源关联 |
+| 备忘录 | `/memos` | 本地便签、保存状态 |
+| 成长档案 | `/growth` | 分类、记录、文件、筛选 |
+| 教育活动 | `/activities` | 活动、图片、关联证书 |
+| 工作经历 | `/career` | 时间轴、日期精度、履历 |
+| 申报中心 | `/application` | 项目、评审标准分析、缺口、编排、生成 |
+| 班主任 | `/classwork` | 学生动态、周报、相册、沟通、评价 |
+| 座位表 | `/classwork/seat-layouts` | 布局、座位、换座、历史 |
+| 学生档案 | `/classwork/students/{id}` | 基本信息、表现记录、阶段图表 |
+| 知识库 | `/knowledge` | 资料、专题、引用、IMA |
+| 搜索 | `/search` | 全局检索、OCR 全文 |
+| 任务 | `/jobs` | OCR、PDF、DOCX、AI |
+| 教学适配 | `/teaching` | 本地班级、作业、考试 |
+
+### 外部 API
+
+| 能力 | 建议 | 优先级 |
+|---|---|---|
+| 云端 AI | OpenAI 兼容接口 | P1 |
+| 腾讯 ima | 有 API 则接，无 API 则导入/导出/跳转 | P2 |
+| 学校教务 | 未来统一 API | P2 |
+| 学校通知 | 未来同步或导入 | P2 |
+| 邮件/微信 | 可选通知通道 | P2 |
+| 云备份 | 加密后上传 | P2 |
+| 软件更新 | 检查更新 | P2 |
+
+PDF、DOCX、Excel、OCR、图片处理优先使用本地库，不做外部 API。
+
+## 2. 适配层
+
+```text
+TeachingProvider
+├─ LocalTeachingProvider
+└─ RemoteTeachingProvider（未来）
+
+KnowledgeProvider
+├─ LocalKnowledgeProvider
+└─ IMAProvider
+
+AIProvider
+├─ OpenAICompatibleProvider
+├─ SchoolGatewayProvider
+└─ DisabledProvider
+```
+
+业务代码只依赖接口，不直接依赖具体服务商。
+
+## 3. AI 产品原则
+
+- 默认关闭
+- 不启用 AI 也能完整使用系统
+- 教师自行填写个人 API
+- 未来支持学校统一 API
+- 云端为主，本地 OCR 独立
+- API Key 只存后端，加密保存
+- 不把证书原图默认上传
+- 评审标准分析只发送用户选定的评审文件文本，不上传个人证书原件
+- AI 失败自动降级为模板和规则生成
+
+## 4. AI 配置
+
+字段：
+
+| 字段 | 说明 |
+|---|---|
+| `provider_type` | personal / school / custom |
+| `base_url` | 接口地址 |
+| `api_key_enc` | 加密 Key |
+| `chat_model` | 文本模型 |
+| `vision_model` | 视觉模型，可选 |
+| `embedding_model` | 向量模型，可选 |
+| `enabled` | 是否启用 |
+| `managed_by` | self / school |
+| `privacy_mode` | strict / standard / confirm |
+
+## 5. AI 功能开关
+
+| 功能 | 默认 |
+|---|---|
+| 个人简介生成 | 开 |
+| 工作经历润色 | 开 |
+| 材料说明 / 活动说明 | 开 |
+| 知识库问答 | 开 |
+| 证书分类建议 | 可选 |
+| 图片说明草稿 | 可选 |
+| 评审文件解析与标准提取 | 开（需用户选定知识库文件） |
+| 材料完整度比对与缺口说明 | 开（辅助提示，不作资格判定） |
+| 申报资格判断 | 禁止 |
+| 生成证书或活动图片 | 禁止 |
+
+## 6. 隐私模式
+
+| 模式 | 行为 |
+|---|---|
+| 严格 | 只发脱敏文本，不发图片、不发学生姓名 |
+| 标准 | 发必要文本，身份证号、手机号打码 |
+| 每次确认 | 调用前展示将发送的内容 |
+
+## 7. 失败降级
+
+| 功能 | 降级 |
+|---|---|
+| 个人简介 | 模板生成 |
+| 分类建议 | 规则分类 |
+| 图片说明 | 手工填写 |
+| 知识库问答 | 全文检索 |
+| 材料匹配 | 模板检查 |
+| 评审标准提取 | 保留文件与原文，手工录入标准；不自动生成缺口 |
+
+## 7.1 评审标准分析接口
+
+```text
+POST /api/v1/application/projects/{id}/standards/analyze
+body: { knowledge_item_ids: [], cutoff_date, time_window }
+```
+
+流程：
+
+1. 校验文件属于当前教师知识库
+2. 提取选定文件的文本/OCR 内容，不发送未选文件
+3. 由 AI 返回结构化标准：条件、材料类别、时间口径、硬性要求、原文位置
+4. 保存 `application_criterion`，保留来源文件和定位
+5. 规则引擎与成长档案、教育活动、附件比对
+6. 生成 `application_gap`，不直接修改原始材料
+7. AI 失败时保留任务失败状态，允许手工录入标准或重试
+
+## 8. 安全
+
+- API Key 使用 DPAPI 或应用级加密
+- 前端只显示掩码
+- Key 不写日志
+- AI 服务只监听本机
+- 不暴露到 Tailscale
+- 调用日志只记录元数据
+- 远程修改 AI 设置需二次验证
+
+## 9. 学校统一 API 预留
+
+```text
+provider_type = school
+managed_by = school
+base_url = 学校网关
+chat_model = 学校模型
+api_key = 教师令牌或 SSO
+```
+
+学校统一 Key 不写入安装包。学校可以下发配置，教师导入后使用个人令牌。

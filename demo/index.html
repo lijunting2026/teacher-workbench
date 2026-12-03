@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>教师工作台 · 可交互原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="appSidebar">
+      <div class="brand">
+        <div class="brand-mark"><span></span><span></span><span></span></div>
+        <div class="brand-copy">
+          <strong>教师工作台</strong>
+          <small>个人专业发展空间</small>
+        </div>
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="隐藏菜单" aria-controls="appSidebar" aria-expanded="true" title="隐藏菜单">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item active" data-view="today">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+          <span>今日工作台</span>
+        </button>
+        <button class="nav-item" data-view="teaching">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h8M8 11h6"/></svg>
+          <span>教学工作</span>
+        </button>
+        <button class="nav-item" data-view="growth">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4z"/><path d="M6 9v11h12V9"/><path d="M9 13h6"/></svg>
+          <span>成长档案</span>
+        </button>
+        <button class="nav-item" data-view="activities">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-2h4l2 2h4v13H4z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>教育活动</span>
+        </button>
+        <button class="nav-item" data-view="application">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
+          <span>申报中心</span>
+        </button>
+        <button class="nav-item" data-view="classwork">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 20c0-2.2 1.3-4 3-4s3 1.8 3 4"/></svg>
+          <span>班级工作</span>
+        </button>
+        <button class="nav-item" data-view="knowledge">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4z"/><path d="M9 4h5v16H9z"/><path d="M14 5l5-1 3 15-5 1z"/></svg>
+          <span>知识库与资源</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+          <span>系统设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="local-status">
+          <span class="status-dot"></span>
+          <div>
+            <strong>本地资料仓</strong>
+            <small>SQLite · 已加密备份</small>
+          </div>
+        </div>
+        <div class="storage-bar"><span></span></div>
+        <div class="storage-meta"><span>已用 18.6 GB</span><span>64 GB</span></div>
+      </div>
+    </aside>
+
+    <button class="sidebar-reveal" id="sidebarReveal" aria-label="显示菜单" aria-controls="appSidebar" aria-expanded="false" title="显示菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="crumb">教师工作台 <span>/</span> <strong id="crumbText">今日工作台</strong></div>
+          <span class="demo-pill">可交互原型</span>
+        </div>
+        <div class="topbar-right">
+          <label class="global-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+            <input type="search" placeholder="搜索材料、活动、学生…">
+            <kbd>Ctrl K</kbd>
+          </label>
+          <button class="icon-button" id="openThemeStudio" title="界面风格">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H12a2 2 0 0 1 0-4h4a5 5 0 0 0 0-10z"/><circle cx="7.5" cy="10" r=".8"/><circle cx="9.5" cy="6.8" r=".8"/><circle cx="14" cy="6.5" r=".8"/></svg>
+          </button>
+          <button class="icon-button" title="通知">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0v5l2 3H4l2-3z"/><path d="M10 20h4"/></svg>
+            <span class="unread"></span>
+          </button>
+          <div class="avatar" title="林老师">林</div>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="view active" id="view-today">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">2026.12.02 · 周三</p>
+              <h1>今天，从一节课开始。</h1>
+              <p class="sub">把日常教学留下来，让每一次活动都成为未来的佐证。</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn ghost" data-toast="演示：打开教育活动记录表单">记录活动</button>
+              <button class="btn ghost" id="openSchedule">新建日程</button>
+              <button class="btn primary" data-nav="application">生成材料包</button>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <article class="stat-card">
+              <span class="stat-label">今日课程</span>
+              <strong>3 <small>节</small></strong>
+              <p>高一（3）班 · 高一（5）班</p>
+              <div class="mini-bars"><i style="height:32%"></i><i style="height:58%"></i><i class="hot" style="height:84%"></i><i style="height:44%"></i><i style="height:66%"></i></div>
+            </article>
+            <article class="stat-card">
+              <span class="stat-label">待办事项</span>
+              <strong><span id="todoStatCount">5</span> <small>项</small></strong>
+              <p id="todoStatMeta">2 项作业待批 · 3 项材料待补</p>
+              <div class="stat-foot"><span class="dot amber"></span><span id="todoNextReminder">今天 17:00 前完成</span></div>
+            </article>
+            <article class="stat-card">
+              <span class="stat-label">档案完整度</span>
+              <strong>82<small>%</small></strong>
+              <p>已收录 86 条 · 12 条待核验</p>
+              <div class="progress"><span style="width:82%"></span></div>
+            </article>
+            <article class="stat-card accent" id="applicationStat">
+              <span class="stat-label" id="applicationStatLabel">申报助手</span>
+              <strong id="applicationStatValue">未启用</strong>
+              <p id="applicationStatMeta">新建项目或加入日程后启用</p>
+              <button class="text-link" id="applicationStatAction">新建申报项目 →</button>
+            </article>
+          </div>
+
+          <div class="two-col">
+            <article class="card schedule-card">
+              <div class="card-head">
+                <div><p class="eyebrow">CALENDAR</p><h2>日程表</h2></div>
+                <div class="calendar-nav">
+                  <button class="icon-button small" id="prevMonth" aria-label="上个月">‹</button>
+                  <strong id="calendarMonth">2026 年 12 月</strong>
+                  <button class="icon-button small" id="nextMonth" aria-label="下个月">›</button>
+                </div>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+              </div>
+              <div class="calendar-grid" id="calendarGrid" aria-label="月历"></div>
+              <div class="agenda-head">
+                <div><p class="eyebrow">AGENDA</p><strong id="selectedDateTitle">12 月 2 日 · 今天</strong></div>
+                <button class="text-link" id="openScheduleInline">＋ 添加日程</button>
+              </div>
+              <div class="timeline agenda-list" id="agendaList"></div>
+            </article>
+
+            <article class="card health-card">
+              <div class="card-head">
+                <div><p class="eyebrow">ARCHIVE</p><h2>档案健康度</h2></div>
+                <span class="badge good">良好</span>
+              </div>
+              <div class="health-list">
+                <div class="health-row"><span>学历学位</span><div class="progress small"><span style="width:100%"></span></div><strong>完整</strong></div>
+                <div class="health-row"><span>职称任职</span><div class="progress small"><span style="width:100%"></span></div><strong>完整</strong></div>
+                <div class="health-row"><span>综合荣誉</span><div class="progress small"><span style="width:78%"></span></div><strong>3 项</strong></div>
+                <div class="health-row"><span>教学获奖</span><div class="progress small"><span style="width:64%"></span></div><strong>缺近五年</strong></div>
+                <div class="health-row"><span>教育活动佐证</span><div class="progress small"><span style="width:46%"></span></div><strong>建议补图</strong></div>
+                <div class="health-row"><span>科研学术</span><div class="progress small"><span style="width:72%"></span></div><strong>1 项待核</strong></div>
+              </div>
+              <div class="notice-card">
+                <span class="notice-icon">!</span>
+                <div><strong>3 项证书缺少过程照片</strong><p>建议优先补充公开课、教研活动、学生活动照片。</p></div>
+                <button class="text-link" data-toast="演示：已打开待补证据清单">去补充</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="two-col planner-utility">
+            <article class="card todo-card">
+              <div class="card-head">
+                <div><p class="eyebrow">TO-DO</p><h2>待办提醒</h2></div>
+                <span class="badge amber" id="todoSummary">5 项未完成</span>
+              </div>
+              <div class="todo-list" id="todoList"></div>
+              <div class="quick-add">
+                <input id="todoInput" type="text" placeholder="添加待办，例如：补录公开课照片">
+                <select id="todoReminder">
+                  <option>今天 17:00</option>
+                  <option>明天 09:00</option>
+                  <option>截止前 3 天</option>
+                </select>
+                <button class="btn small primary" id="addTodo">添加</button>
+              </div>
+              <div class="reminder-setting">
+                <span><span class="dot teal"></span>站内提醒已开启 · 浏览器通知已授权</span>
+                <button class="text-link" id="testReminder">测试提醒</button>
+              </div>
+            </article>
+
+            <article class="card memo-card">
+              <div class="card-head">
+                <div><p class="eyebrow">MEMO</p><h2>备忘录</h2></div>
+                <span class="badge good" id="memoStatus">已保存</span>
+              </div>
+              <textarea id="memoText" rows="9" placeholder="记下临时想法、待确认事项或申报提醒……"></textarea>
+              <div class="memo-foot">
+                <span id="memoCount">0 字</span>
+                <div><button class="text-link muted-link" id="clearMemo">清空</button><button class="btn small ghost" id="saveMemo">保存</button></div>
+              </div>
+            </article>
+          </div>
+
+          <div class="three-col">
+            <article class="card">
+              <div class="card-head"><h2>最近材料</h2><button class="text-link" data-nav="growth">全部 →</button></div>
+              <div class="mini-list">
+                <div class="mini-item"><span class="file-icon">证</span><div><strong>市级优质课一等奖</strong><small>教学获奖 · 2023.11</small></div><span class="badge strong">强</span></div>
+                <div class="mini-item"><span class="file-icon">荣</span><div><strong>优秀班主任</strong><small>综合荣誉 · 2022.09</small></div><span class="badge">中</span></div>
+                <div class="mini-item"><span class="file-icon">课</span><div><strong>市级课题结题</strong><small>科研学术 · 2021.12</small></div><span class="badge">中</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-head"><h2>申报提醒</h2><span class="badge" id="applicationBadge">未启用</span></div>
+              <div id="applicationEmpty" class="application-empty">
+                <span class="application-icon">申</span>
+                <strong>只在需要申报时出现</strong>
+                <p>新建职称、评优或推荐申报项目，或将申报事项加入日程后，才会启用倒计时、评审标准和材料缺口提醒。</p>
+                <button class="btn small primary js-open-application">新建申报项目</button>
+                <button class="text-link" id="applicationScheduleLink">先把申报加入日程</button>
+              </div>
+              <div id="applicationActive" class="application-active" hidden>
+                <strong id="applicationName">2026 年高级教师职称申报</strong>
+                <p id="applicationMeta">评审文件：2026 年高级教师职称评审通知.pdf · AI 已提取 6 条标准</p>
+                <div class="standard-source" id="applicationStandard">
+                  <span class="dot teal"></span>
+                  <div><strong>评审标准已形成</strong><small>学历资历、班主任年限、教学工作量、公开课、教科研成果、继续教育</small></div>
+                </div>
+                <div class="progress"><span id="applicationProgress" style="width:68%"></span></div>
+                <div class="progress-meta"><span id="applicationPercent">材料完整度 68%</span><span id="applicationDeadline">截止 12.20</span></div>
+                <div class="gap-list" id="applicationGaps">
+                  <div><span class="dot red"></span><p><strong>继续教育</strong><small>2024 年学时证明未归档</small></p></div>
+                  <div><span class="dot amber"></span><p><strong>公开课</strong><small>建议补 2 张现场照片</small></p></div>
+                  <div><span class="dot amber"></span><p><strong>教科研成果</strong><small>论文检索页待核验</small></p></div>
+                </div>
+                <div class="application-actions">
+                  <button class="btn small primary" data-nav="application">查看材料包</button>
+                  <button class="btn small ghost" id="analyzeApplication">重新分析</button>
+                </div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-head"><h2>班主任提醒</h2><span class="badge">高一（3）班</span></div>
+              <div class="reminder-list">
+                <div><span class="dot amber"></span><p><strong>周报待生成</strong><small>本周有 2 条学生动态未归档</small></p></div>
+                <div><span class="dot teal"></span><p><strong>家校沟通跟进</strong><small>王同学家长 · 明天回访</small></p></div>
+                <div><span class="dot red"></span><p><strong>相册待整理</strong><small>运动会照片 26 张</small></p></div>
+              </div>
+              <button class="btn small ghost" data-nav="classwork">进入班级工作</button>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-teaching">
+          <div class="page-head">
+            <div><p class="eyebrow">TEACHING</p><h1>教学工作</h1><p class="sub">查看个人、班级和年级课表，统一维护任教班级、学生名单与任课关系。</p></div>
+            <div class="head-actions">
+              <select class="select"><option>2026—2027 第一学期</option><option>2025—2026 第二学期</option></select>
+              <button class="btn ghost" id="openImportStudents">导入学生名单</button>
+              <button class="btn primary" data-toast="演示：打开新增班级表单">新增班级</button>
+            </div>
+          </div>
+
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">任教班级</span><strong>2</strong><p>高一（3）班 · 高一（5）班</p></article>
+            <article class="stat-card"><span class="stat-label">学生总数</span><strong>92</strong><p>去重后 92 人</p></article>
+            <article class="stat-card"><span class="stat-label">班主任班级</span><strong>1</strong><p>高一（3）班</p></article>
+            <article class="stat-card accent"><span class="stat-label">当前学期</span><strong>2026 <small>秋</small></strong><p>名单最近更新 2026.09.01</p></article>
+          </div>
+
+          <section class="card timetable-card" id="teachingTimetable">
+            <div class="timetable-head">
+              <div class="timetable-title">
+                <p class="eyebrow">WEEKLY TIMETABLE</p>
+                <h2>一周课程表</h2>
+                <p>个人课表由任课关系自动生成；班级课表和年级课表可从学校课表导入。</p>
+              </div>
+              <div class="timetable-actions">
+                <div class="segmented" id="timetableScopes" role="tablist" aria-label="课程表类型">
+                  <button class="active" data-timetable-scope="personal" role="tab" aria-selected="true">个人课表</button>
+                  <button data-timetable-scope="class" role="tab" aria-selected="false">班级课表</button>
+                  <button data-timetable-scope="grade" role="tab" aria-selected="false">年级课表</button>
+                </div>
+                <select class="select timetable-target" id="timetableTarget" aria-label="选择班级或年级"></select>
+                <button class="btn small ghost" data-toast="演示：支持导入学校 Excel 课表，导入后可查看调课记录">导入课表</button>
+              </div>
+            </div>
+
+            <div class="timetable-meta-row">
+              <div class="week-switcher">
+                <button class="icon-button small" id="timetablePrev" aria-label="上一周">‹</button>
+                <div><strong id="timetableWeekLabel">第 14 周</strong><span id="timetableDateLabel">11.30—12.06</span></div>
+                <button class="icon-button small" id="timetableNext" aria-label="下一周">›</button>
+              </div>
+              <div class="timetable-summary" id="timetableSummary"></div>
+            </div>
+
+            <div class="timetable-day-row" id="timetableDayRow" hidden>
+              <span>按天查看</span>
+              <div class="day-chips" id="timetableDays"></div>
+            </div>
+
+            <div class="timetable-scroll">
+              <div class="timetable-grid" id="timetableGrid" aria-live="polite"></div>
+            </div>
+            <div class="timetable-legend">
+              <span><i class="legend-swatch mine"></i>我的课</span>
+              <span><i class="legend-swatch"></i>其他教师课程</span>
+              <span>课表以学校发布版本为准，调课请手动确认。</span>
+            </div>
+          </section>
+
+          <div class="teaching-layout">
+            <aside class="card class-panel">
+              <div class="card-head"><h2>任教班级</h2><span class="muted">2 个</span></div>
+              <div class="class-list">
+                <button class="class-card active" data-class-name="高一（3）班" data-class-meta="班主任 · 语文 · 46 人 · 教学楼 302">
+                  <div class="class-card-top"><span class="tag teal">班主任</span><span class="badge good">在读</span></div>
+                  <strong>高一（3）班</strong>
+                  <p>语文 · 46 人 · 教学楼 302</p>
+                  <div class="class-card-foot"><span>班主任：林老师</span><span>名单已导入</span></div>
+                </button>
+                <button class="class-card" data-class-name="高一（5）班" data-class-meta="任课 · 语文 · 46 人 · 教学楼 305">
+                  <div class="class-card-top"><span class="tag">任课</span><span class="badge good">在读</span></div>
+                  <strong>高一（5）班</strong>
+                  <p>语文 · 46 人 · 教学楼 305</p>
+                  <div class="class-card-foot"><span>任课教师：林老师</span><span>名单已导入</span></div>
+                </button>
+              </div>
+              <div class="class-tip"><strong>唯一数据源</strong><span>作业、考试、班级工作、周报都从“我的班级”读取名单。</span></div>
+            </aside>
+
+            <section class="card class-detail">
+              <div class="class-detail-head">
+                <div><p class="eyebrow">CLASS ROSTER</p><h2 id="classDetailTitle">高一（3）班</h2><p id="classDetailMeta">班主任 · 语文 · 46 人 · 教学楼 302</p></div>
+                <div class="head-actions"><button class="btn small ghost" data-toast="演示：打开编辑班级">编辑班级</button><button class="btn small ghost" data-toast="演示：导出学生名单">导出名单</button></div>
+              </div>
+
+              <div class="tab-row class-tabs" id="classTabs">
+                <button class="tab active" data-class-tab="roster">学生名单</button>
+                <button class="tab" data-class-tab="assignment">任课信息</button>
+                <button class="tab" data-class-tab="term">学期信息</button>
+              </div>
+
+              <div class="class-tab-panel active" data-class-panel="roster">
+                <div class="roster-toolbar"><div class="filter-chips"><button class="chip active">全部 46</button><button class="chip">在读 46</button><button class="chip">转出 0</button></div><span class="muted">最近导入：2026.09.01</span></div>
+                <div class="student-table">
+                  <div class="student-head"><span>学号</span><span>姓名</span><span>性别</span><span>状态</span><span>备注</span></div>
+                  <div class="student-row"><span>20260301</span><strong>王同学</strong><span>男</span><span class="badge good">在读</span><span>班长</span></div>
+                  <div class="student-row"><span>20260302</span><strong>李同学</strong><span>女</span><span class="badge good">在读</span><span>语文课代表</span></div>
+                  <div class="student-row"><span>20260303</span><strong>陈同学</strong><span>男</span><span class="badge good">在读</span><span></span></div>
+                  <div class="student-row"><span>20260304</span><strong>赵同学</strong><span>女</span><span class="badge good">在读</span><span>学习委员</span></div>
+                  <div class="student-row"><span>20260305</span><strong>周同学</strong><span>男</span><span class="badge good">在读</span><span></span></div>
+                  <div class="student-row"><span>20260306</span><strong>吴同学</strong><span>女</span><span class="badge good">在读</span><span>体育委员</span></div>
+                  <div class="student-row"><span>20260307</span><strong>郑同学</strong><span>男</span><span class="badge good">在读</span><span></span></div>
+                  <div class="student-row"><span>20260308</span><strong>孙同学</strong><span>女</span><span class="badge good">在读</span><span>劳动委员</span></div>
+                </div>
+                <div class="roster-foot">显示 8 / 46 人 · 支持 Excel 导入、手动新增、转出登记</div>
+              </div>
+
+              <div class="class-tab-panel" data-class-panel="assignment">
+                <div class="assignment-table">
+                  <div class="assignment-head"><span>学科</span><span>教师</span><span>角色</span><span>学期</span></div>
+                  <div class="assignment-row"><span>语文</span><strong>林老师</strong><span>任课 / 班主任</span><span>2026 秋</span></div>
+                  <div class="assignment-row"><span>数学</span><strong>张老师</strong><span>任课</span><span>2026 秋</span></div>
+                  <div class="assignment-row"><span>英语</span><strong>李老师</strong><span>任课</span><span>2026 秋</span></div>
+                  <div class="assignment-row"><span>物理</span><strong>王老师</strong><span>任课</span><span>2026 秋</span></div>
+                </div>
+                <div class="term-note">任课信息用于作业、考试和班级工作权限判断。</div>
+              </div>
+
+              <div class="class-tab-panel" data-class-panel="term">
+                <div class="term-grid">
+                  <div><span>学期</span><strong>2026—2027 第一学期</strong></div>
+                  <div><span>开学日期</span><strong>2026.09.01</strong></div>
+                  <div><span>结束日期</span><strong>2027.01.20</strong></div>
+                  <div><span>班级人数</span><strong>46 人</strong></div>
+                  <div><span>班主任</span><strong>林老师</strong></div>
+                  <div><span>状态</span><strong>在读</strong></div>
+                </div>
+              </div>
+            </section>
+
+            <aside class="card roster-side">
+              <div class="card-head"><h2>数据说明</h2><span class="badge good">唯一来源</span></div>
+              <div class="source-list">
+                <div><span class="dot teal"></span><p><strong>作业</strong><small>按班级和学科读取名单</small></p></div>
+                <div><span class="dot teal"></span><p><strong>考试</strong><small>成绩录入关联学生 ID</small></p></div>
+                <div><span class="dot teal"></span><p><strong>班级工作</strong><small>学生动态、周报、评价共用</small></p></div>
+              </div>
+              <div class="import-card"><strong>导入学生名单</strong><p>支持 Excel，先预览后导入。</p><button class="btn ghost full" id="openImportStudents2">选择 Excel</button></div>
+              <div class="roster-note"><span class="dot amber"></span><p>名单变更会保留导入批次，历史周报不随名单变化。</p></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-growth">
+          <div class="page-head">
+            <div><p class="eyebrow">GROWTH ARCHIVE</p><h1>成长档案</h1><p class="sub">证书、荣誉、培训、论文和过程材料，统一收进一条时间线。</p></div>
+            <div class="head-actions">
+              <button class="btn ghost" data-toast="演示：打开 Excel 导入">批量导入</button>
+              <button class="btn primary" data-toast="演示：打开新增材料表单">新增材料</button>
+            </div>
+          </div>
+
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">材料总数</span><strong>86</strong><p>覆盖 10 个一级分类</p></article>
+            <article class="stat-card"><span class="stat-label">近五年</span><strong>57</strong><p>按申报截止日滚动计算</p></article>
+            <article class="stat-card"><span class="stat-label">待核验</span><strong>12</strong><p>建议申报前完成</p></article>
+            <article class="stat-card accent"><span class="stat-label">待补证据</span><strong>5</strong><p>缺活动照片或证明</p></article>
+          </div>
+
+          <div class="archive-layout">
+            <aside class="card category-panel">
+              <div class="card-head"><h2>分类</h2><span class="muted">10 类</span></div>
+              <div class="category-list">
+                <button class="category-row active"><span>全部材料</span><b>86</b></button>
+                <button class="category-row"><span>学历学位</span><b>6</b></button>
+                <button class="category-row"><span>职称与任职</span><b>9</b></button>
+                <button class="category-row"><span>综合荣誉</span><b>14</b></button>
+                <button class="category-row"><span>教学获奖</span><b>18</b></button>
+                <button class="category-row"><span>指导学生</span><b>7</b></button>
+                <button class="category-row"><span>指导教师</span><b>5</b></button>
+                <button class="category-row"><span>科研学术</span><b>12</b></button>
+                <button class="category-row"><span>培训研修</span><b>11</b></button>
+                <button class="category-row"><span>考核与证明</span><b>4</b></button>
+              </div>
+            </aside>
+
+            <section class="card archive-main">
+              <div class="toolbar">
+                <div class="filter-chips" id="growthFilters">
+                  <button class="chip active" data-window="recent3">近三年</button>
+                  <button class="chip" data-window="recent5">近五年</button>
+                  <button class="chip" data-window="all">任现职以来</button>
+                  <button class="chip" data-window="custom">自定义</button>
+                </div>
+                <div class="toolbar-right">
+                  <span class="result-count" id="growthCount">显示 4 / 8 项</span>
+                  <button class="icon-button small" title="筛选" data-toast="演示：打开高级筛选"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
+                </div>
+              </div>
+              <div class="filter-note" id="growthNote">当前口径：2023-01-01 至 2026-12-02 · 滚动三年</div>
+
+              <div class="record-table">
+                <div class="record-head"><span>材料名称</span><span>类别</span><span>级别</span><span>时间</span><span>证据</span></div>
+                <div class="record-row" data-window="recent3">
+                  <div><strong>市级优质课一等奖</strong><small>证书编号 JY-2023-118</small></div><span>教学获奖</span><span>市级</span><span>2023.11.18</span><span class="badge strong">强</span>
+                </div>
+                <div class="record-row" data-window="recent3">
+                  <div><strong>优秀班主任</strong><small>市教育局 · 表彰文件</small></div><span>综合荣誉</span><span>市级</span><span>2024.09.06</span><span class="badge">中</span>
+                </div>
+                <div class="record-row" data-window="recent3 recent5">
+                  <div><strong>指导学生科技创新二等奖</strong><small>2 张活动照片 · 1 份证书</small></div><span>指导学生</span><span>区县级</span><span>2022.05.20</span><span class="badge strong">强</span>
+                </div>
+                <div class="record-row" data-window="recent3 recent5">
+                  <div><strong>市级课题结题证书</strong><small>主持 · 结题编号 KT-2021-07</small></div><span>科研学术</span><span>市级</span><span>2021.12.30</span><span class="badge">中</span>
+                </div>
+                <div class="record-row" data-window="recent5 all">
+                  <div><strong>区级教学基本功一等奖</strong><small>证书扫描件待核验</small></div><span>教学获奖</span><span>区县级</span><span>2020.10.16</span><span class="badge weak">待补</span>
+                </div>
+                <div class="record-row" data-window="recent5 all">
+                  <div><strong>继续教育 72 学时证明</strong><small>2020 年度 · 学时证明</small></div><span>培训研修</span><span>校级</span><span>2020.12.20</span><span class="badge">中</span>
+                </div>
+                <div class="record-row" data-window="all">
+                  <div><strong>一级教师职称证书</strong><small>现职称 · 聘任时间 2018.09</small></div><span>职称任职</span><span>市级</span><span>2018.12.28</span><span class="badge strong">强</span>
+                </div>
+                <div class="record-row" data-window="all">
+                  <div><strong>硕士研究生学历证书</strong><small>学历学位认证已归档</small></div><span>学历学位</span><span>国家级</span><span>2016.06.30</span><span class="badge strong">强</span>
+                </div>
+              </div>
+            </section>
+
+            <aside class="card evidence-panel">
+              <div class="card-head"><h2>证据提示</h2><span class="badge amber">5 项</span></div>
+              <div class="evidence-score">
+                <div class="score-ring"><span>82</span><small>完整度</small></div>
+                <p>证书材料较完整，过程性照片仍是主要短板。</p>
+              </div>
+              <div class="evidence-list">
+                <div><strong>公开课</strong><span>已有证书，建议补 2 张现场照片</span></div>
+                <div><strong>教研活动</strong><span>活动记录缺图片说明</span></div>
+                <div><strong>继续教育</strong><span>2024 年学时证明未归档</span></div>
+                <div><strong>指导学生</strong><span>证书已关联活动，证据强度良好</span></div>
+              </div>
+              <button class="btn ghost full" data-toast="演示：已打开待补证据清单">查看待补清单</button>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-activities">
+          <div class="page-head">
+            <div><p class="eyebrow">PROCESS EVIDENCE</p><h1>教育活动</h1><p class="sub">活动记录、现场照片、作品与证书，形成可复用的过程性佐证。</p></div>
+            <div class="head-actions"><button class="btn ghost" data-toast="演示：打开手机端随手拍二维码">手机随手拍</button><button class="btn primary" data-toast="演示：打开活动记录表单">记录活动</button></div>
+          </div>
+
+          <div class="activity-layout">
+            <div class="activity-grid">
+              <article class="card activity-card">
+                <div class="photo-mosaic">
+                  <div class="photo ph-1"><span>课堂现场</span></div>
+                  <div class="photo ph-2"><span>学生活动</span></div>
+                  <div class="photo ph-3"><span>板书设计</span></div>
+                </div>
+                <div class="activity-body">
+                  <div class="activity-top"><span class="tag">公开课</span><span class="badge strong">证据强</span></div>
+                  <h3>市级公开课《故都的秋》</h3>
+                  <p>2024.10.18 · 高一（3）班 · 听课教师 26 人</p>
+                  <div class="linked-evidence"><span>关联证书</span><strong>市级优质课一等奖</strong></div>
+                </div>
+              </article>
+
+              <article class="card activity-card">
+                <div class="photo-mosaic two">
+                  <div class="photo ph-4"><span>教研讨论</span></div>
+                  <div class="photo ph-5"><span>集体备课</span></div>
+                </div>
+                <div class="activity-body">
+                  <div class="activity-top"><span class="tag">教研活动</span><span class="badge amber">待补图</span></div>
+                  <h3>高一语文备课组集体备课</h3>
+                  <p>2025.03.12 · 教研楼 201 · 备课组 8 人</p>
+                  <div class="linked-evidence"><span>关联成果</span><strong>校级优秀备课组</strong></div>
+                </div>
+              </article>
+
+              <article class="card activity-card">
+                <div class="photo-mosaic">
+                  <div class="photo ph-6"><span>班会现场</span></div>
+                  <div class="photo ph-7"><span>学生分享</span></div>
+                  <div class="photo ph-8"><span>班级合影</span></div>
+                </div>
+                <div class="activity-body">
+                  <div class="activity-top"><span class="tag">班主任</span><span class="badge">证据中</span></div>
+                  <h3>“目标与坚持”主题班会</h3>
+                  <p>2025.09.08 · 高一（3）班 · 全班 46 人</p>
+                  <div class="linked-evidence"><span>关联评价</span><strong>学生活动参与度记录</strong></div>
+                </div>
+              </article>
+            </div>
+
+            <aside class="card side-stack">
+              <div class="card-head"><h2>待补证据</h2><span class="badge amber">5</span></div>
+              <div class="task-list">
+                <div class="task-row"><span class="dot amber"></span><div><strong>公开课缺现场照片</strong><small>市级优质课 · 建议 2—4 张</small></div></div>
+                <div class="task-row"><span class="dot red"></span><div><strong>教研活动缺图片说明</strong><small>2025.03.12 集体备课</small></div></div>
+                <div class="task-row"><span class="dot teal"></span><div><strong>学生活动可关联证书</strong><small>科技创新比赛 · 2 张照片</small></div></div>
+              </div>
+              <div class="tip-card">
+                <strong>证据链建议</strong>
+                <p>证书证明结果，活动记录证明过程，图片说明补充时间、地点和场景。</p>
+              </div>
+              <button class="btn ghost full" data-toast="演示：已打开活动照片整理">整理照片</button>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-application">
+          <div class="page-head">
+            <div><p class="eyebrow">PACKAGE COMPOSER</p><h1>材料包编排器</h1><p class="sub">勾选板块、设置时间范围、选择侧重点，自由组合一份申报材料包。</p></div>
+            <div class="head-actions"><button class="btn ghost" data-toast="演示：已保存为我的模板">保存为模板</button><button class="btn primary" id="openGenerate">生成材料包</button></div>
+          </div>
+
+          <div class="composer">
+            <aside class="card section-panel">
+              <div class="card-head"><h2>材料包板块</h2><span class="muted">拖动排序</span></div>
+              <div class="section-list" id="sectionList">
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="cover" checked><span>封面</span><b>固定</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="toc" checked><span>目录</span><b>自动</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="list" checked><span>材料清单</span><b>自动</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="profile" checked><span>个人简介</span><b>800 字</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="career" checked><span>工作经历</span><b>全部</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="education" checked><span>学历学位</span><b>1 项</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="title" checked><span>职称与任职</span><b>2 项</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="honor" checked><span>综合荣誉</span><b>4 项</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="award" checked><span>教学获奖</span><b>6 项</b></label>
+                <label class="section-item checked"><span class="drag">⋮⋮</span><input type="checkbox" data-section="activity" checked><span>教育活动佐证</span><b>3 组</b></label>
+                <label class="section-item"><span class="drag">⋮⋮</span><input type="checkbox" data-section="research"><span>科研学术</span><b>2 项</b></label>
+                <label class="section-item"><span class="drag">⋮⋮</span><input type="checkbox" data-section="training"><span>培训研修</span><b>3 项</b></label>
+                <label class="section-item"><span class="drag">⋮⋮</span><input type="checkbox" data-section="custom"><span>自定义章节</span><b>+</b></label>
+              </div>
+            </aside>
+
+            <section class="card config-panel">
+              <div class="card-head"><h2>编排设置</h2><span class="badge">2026 高级职称</span></div>
+              <div class="form-grid">
+                <label class="field"><span>申报项目</span><input value="2026 年高级教师职称申报"></label>
+                <label class="field"><span>时间范围</span>
+                  <select id="timeWindow">
+                    <option value="rolling5">近五年（截止日前推）</option>
+                    <option value="rolling3">近三年（截止日前推）</option>
+                    <option value="since_title">任现职以来</option>
+                    <option value="all">全部材料</option>
+                  </select>
+                </label>
+                <label class="field"><span>侧重点</span>
+                  <div class="chip-group" id="emphasisChips">
+                    <button type="button" class="chip active" data-emphasis="teaching">教学型</button>
+                    <button type="button" class="chip" data-emphasis="research">科研型</button>
+                    <button type="button" class="chip" data-emphasis="education">育人型</button>
+                    <button type="button" class="chip" data-emphasis="balanced">综合型</button>
+                  </div>
+                </label>
+                <label class="field"><span>输出格式</span>
+                  <div class="check-row"><label><input type="checkbox" checked> PDF</label><label><input type="checkbox" checked> DOCX</label><label><input type="checkbox" checked> Excel 清单</label></div>
+                </label>
+              </div>
+
+              <div class="subsection-head"><h3>推荐材料</h3><span>系统推荐，可自由增减</span></div>
+              <div class="material-list">
+                <label class="material-row"><input type="checkbox" data-material checked><div><strong>市级优质课一等奖</strong><small>2023.11 · 市级 · 证据强</small></div><span class="badge strong">强</span></label>
+                <label class="material-row"><input type="checkbox" data-material checked><div><strong>优秀班主任</strong><small>2024.09 · 市级 · 证据中</small></div><span class="badge">中</span></label>
+                <label class="material-row"><input type="checkbox" data-material checked><div><strong>市级课题结题证书</strong><small>2021.12 · 市级 · 主持</small></div><span class="badge">中</span></label>
+                <label class="material-row"><input type="checkbox" data-material checked><div><strong>指导学生科技创新二等奖</strong><small>2022.05 · 区县级 · 含活动照片</small></div><span class="badge strong">强</span></label>
+                <label class="material-row"><input type="checkbox" data-material><div><strong>区级教学基本功一等奖</strong><small>2020.10 · 区县级 · 日期待确认</small></div><span class="badge weak">待补</span></label>
+              </div>
+              <div class="hint-box"><strong>缺口提示</strong><span>继续教育 2024 年学时证明未归档；公开课建议补充 2 张现场照片。</span></div>
+            </section>
+
+            <aside class="card preview-panel">
+              <div class="card-head"><h2>材料包预览</h2><span class="badge amber" id="previewSections">10 个板块</span></div>
+              <div class="preview-cover">
+                <span class="preview-eyebrow">2026 年高级教师职称申报</span>
+                <h3>佐证材料包</h3>
+                <p>林老师 · 语文 · 高一</p>
+                <div class="preview-lines"></div>
+                <small>封面试排 · 自动生成</small>
+              </div>
+              <div class="preview-meta">
+                <div><span>时间口径</span><strong id="previewWindow">近五年 · 滚动</strong></div>
+                <div><span>材料数量</span><strong id="previewMaterials">4 项</strong></div>
+                <div><span>预计页数</span><strong>36—42 页</strong></div>
+              </div>
+              <div class="preview-toc" id="previewToc"></div>
+              <div class="preview-warning"><span class="dot amber"></span><p>有 2 项日期待确认，生成时会标记为“待核”。</p></div>
+              <button class="btn primary full" id="generateFromPreview">生成材料包</button>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-classwork">
+          <div class="page-head">
+            <div><p class="eyebrow">CLASS WORK</p><h1>班级工作</h1><p class="sub">学生动态、班级周报、相册和家校沟通，沉淀班主任工作过程。</p></div>
+            <div class="head-actions"><select class="select"><option>高一（3）班</option><option>高一（5）班</option></select><button class="btn primary" data-toast="演示：打开学生动态记录">记录学生动态</button></div>
+          </div>
+
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">班级人数</span><strong>46</strong><p>男生 24 · 女生 22</p></article>
+            <article class="stat-card"><span class="stat-label">本周动态</span><strong>8</strong><p>3 条待跟进</p></article>
+            <article class="stat-card"><span class="stat-label">班级相册</span><strong>126</strong><p>运动会待整理 26 张</p></article>
+            <article class="stat-card accent"><span class="stat-label">周报状态</span><strong>草稿</strong><p>建议周五 16:00 前生成</p></article>
+          </div>
+
+          <section class="card seat-chart-card" id="seatChartCard">
+            <div class="card-head seat-chart-head">
+              <div><p class="eyebrow">SEATING PLAN</p><h2>高一（3）班 · 班级座位表</h2><p class="seat-sub">当前布局：6 列 × 4 排 · 中间过道 · 第 1 页</p></div>
+              <div class="head-actions">
+                <span class="seat-tip"><span class="dot teal"></span><span id="seatDirtyState">拖动头像即可调换</span></span>
+                <button class="btn small ghost" id="openChartGuide">图表方案</button>
+                <button class="btn small ghost" id="seatLayoutSettings" data-toast="演示：打开座位表布局设置（列数、排数、过道）">座位表设置</button>
+                <button class="btn small primary" id="saveSeatChart">保存座位</button>
+              </div>
+            </div>
+
+            <div class="seat-stage">
+              <div class="podium-row">
+                <div class="teacher-badge">
+                  <div class="teacher-avatar" id="teacherAvatar"></div>
+                  <div><strong>林老师</strong><small>班主任 · 语文</small></div>
+                </div>
+                <div class="podium-board"><span class="podium-front">讲 台</span><span class="podium-shadow"></span></div>
+                <div class="board-note"><strong>今日座位提醒</strong><span>已按身高与视力调整，靠窗一侧预留通道。</span></div>
+              </div>
+              <div class="seat-legend"><span><i class="legend-boy"></i>男生</span><span><i class="legend-girl"></i>女生</span><span><i class="legend-empty"></i>空座</span><span class="legend-help">点击头像查看学生档案 · 拖动头像调换座位</span></div>
+              <div class="seat-grid" id="seatGrid" aria-label="班级座位表"></div>
+              <div class="seat-page-foot">
+                <span id="seatPageMeta">第 1 页 / 共 2 页 · 46 人</span>
+                <div class="seat-pager"><button class="icon-button small" id="prevSeatPage" aria-label="上一页">‹</button><strong id="seatPageLabel">1 / 2</strong><button class="icon-button small" id="nextSeatPage" aria-label="下一页">›</button></div>
+                <span class="seat-privacy"><span class="dot amber"></span>学生信息仅本班班主任可见</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="class-layout">
+            <section class="card">
+              <div class="card-head"><h2>学生动态</h2><button class="text-link" data-toast="演示：打开学生动态列表">全部 →</button></div>
+              <div class="student-events">
+                <div class="student-event"><span class="event-time">今天 09:20</span><div><strong>王同学 · 课堂发言积极</strong><p>连续两次主动回答问题，已记录为过程性评价。</p><span class="tag">学习表现</span></div></div>
+                <div class="student-event"><span class="event-time">昨天 16:40</span><div><strong>李同学 · 运动会志愿服务</strong><p>负责器材整理，建议纳入班级活动评价。</p><span class="tag amber">班级活动</span></div></div>
+                <div class="student-event"><span class="event-time">周一 14:10</span><div><strong>陈同学家长沟通</strong><p>已电话沟通近期作业完成情况，约定周五回访。</p><span class="tag teal">家校沟通</span></div></div>
+              </div>
+            </section>
+
+            <section class="card weekly-card">
+              <div class="card-head"><h2>班级周报</h2><span class="badge amber">草稿</span></div>
+              <div class="weekly-sheet">
+                <p class="weekly-eyebrow">第 14 周 · 2026.11.30—12.06</p>
+                <h3>本周班级关键词：专注、协作、坚持</h3>
+                <p>本周班级整体状态稳定，课堂参与度较上周提升。运动会志愿服务中，学生分工明确，展现出较好的协作意识。</p>
+                <div class="weekly-points"><span>出勤 46/46</span><span>作业提交 94%</span><span>活动 2 次</span></div>
+                <div class="weekly-next"><strong>下周关注</strong><span>期末复习计划、个别学生作业跟进</span></div>
+              </div>
+              <button class="btn ghost full" data-toast="演示：已生成班级周报草稿">生成周报草稿</button>
+            </section>
+
+            <section class="card album-card">
+              <div class="card-head"><h2>班级相册</h2><button class="text-link" data-toast="演示：打开班级相册">全部 →</button></div>
+              <div class="album-strip">
+                <div class="photo ph-1"><span>运动会</span></div>
+                <div class="photo ph-4"><span>主题班会</span></div>
+                <div class="photo ph-6"><span>志愿服务</span></div>
+                <div class="photo ph-2"><span>班级合影</span></div>
+              </div>
+              <div class="album-meta"><span>最近上传：运动会 26 张</span><span class="badge">待整理</span></div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2>家校沟通记录</h2><button class="text-link" data-toast="演示：打开沟通记录">全部 →</button></div>
+              <div class="comm-list">
+                <div><strong>王同学家长</strong><span>电话 · 12.01 · 作业完成情况</span><span class="badge amber">待回访</span></div>
+                <div><strong>李同学家长</strong><span>微信 · 11.28 · 运动会安排</span><span class="badge">已完成</span></div>
+                <div><strong>陈同学家长</strong><span>面谈 · 11.25 · 学习状态</span><span class="badge">已完成</span></div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2>学生评价</h2><span class="badge">阶段性</span></div>
+              <div class="evaluation-grid">
+                <div><span>学习表现</span><strong>良好</strong></div>
+                <div><span>行为规范</span><strong>优秀</strong></div>
+                <div><span>劳动实践</span><strong>良好</strong></div>
+                <div><span>合作交流</span><strong>优秀</strong></div>
+              </div>
+              <p class="muted-note">评价以过程记录和证据为基础，不自动排名。</p>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-knowledge">
+          <div class="page-head">
+            <div><p class="eyebrow">KNOWLEDGE BASE</p><h1>知识库与资源</h1><p class="sub">为备课、科研和专业发展积累可检索、可引用的资料。</p></div>
+            <div class="head-actions"><button class="btn ghost" data-toast="演示：打开知识库导入">导入资料</button><button class="btn primary" data-toast="演示：打开新建专题">新建专题</button></div>
+          </div>
+
+          <div class="knowledge-hero">
+            <div>
+              <p class="eyebrow">LOCAL FIRST</p>
+              <h2>先建本地知识库，再按需连接腾讯 ima。</h2>
+              <p>文件、网页收藏、培训资料和教案资源统一索引。问答结果带出处，可回到原文。</p>
+              <div class="hero-actions"><button class="btn primary" data-toast="演示：打开本地资料导入">导入本地资料</button><button class="btn ghost" id="connectIma">连接腾讯 ima</button></div>
+            </div>
+            <div class="knowledge-stat">
+              <div><strong>1,286</strong><span>本地资料</span></div>
+              <div><strong>42</strong><span>专题合集</span></div>
+              <div><strong>31</strong><span>待整理</span></div>
+              <div class="ima-status"><span class="status-dot offline"></span> IMA 未连接</div>
+            </div>
+          </div>
+
+          <div class="knowledge-grid">
+            <article class="card"><span class="tag">课程资源</span><h3>高中语文必修上册 · 单元教学设计</h3><p>课标、教材分析、单元目标、课时安排。</p><small>本地文件 · 12 个文档</small></article>
+            <article class="card"><span class="tag">科研资料</span><h3>项目化学习与语文课堂</h3><p>论文、案例、课堂实录，支持引用到课题材料。</p><small>专题合集 · 18 条</small></article>
+            <article class="card"><span class="tag">专业发展</span><h3>2026 年职称评审政策摘录</h3><p>政策原文、条件对照、材料清单。</p><small>网页剪藏 · 已标注来源</small></article>
+            <article class="card"><span class="tag">培训研修</span><h3>省级骨干教师研修资料</h3><p>讲座笔记、课件、反思记录。</p><small>本地文件 · 9 个文档</small></article>
+          </div>
+        </section>
+
+        <section class="view" id="view-settings">
+          <div class="page-head">
+            <div><p class="eyebrow">SETTINGS</p><h1>系统设置</h1><p class="sub">AI、远程访问、本地存储和备份，全部围绕个人数据安全设计。</p></div>
+          </div>
+
+          <div class="settings-layout">
+            <section class="card ai-card">
+              <div class="card-head">
+                <div><p class="eyebrow">OPTIONAL AI</p><h2>AI 服务</h2></div>
+                <label class="switch"><input type="checkbox" id="aiToggle"><span></span></label>
+              </div>
+              <p class="settings-desc">AI 默认关闭。不启用时，档案、材料包、班主任功能仍可完整使用。</p>
+
+              <div class="ai-panel" id="aiPanel">
+                <div class="tab-row" id="aiProviderTabs">
+                  <button class="tab active" data-ai-provider="personal">个人 API</button>
+                  <button class="tab" data-ai-provider="school">学校统一 API</button>
+                </div>
+                <div class="form-grid two">
+                  <label class="field"><span>服务商</span><select><option>OpenAI 兼容接口</option><option>自定义</option></select></label>
+                  <label class="field"><span>Base URL</span><input value="https://api.example.com/v1"></label>
+                  <label class="field"><span>API Key</span><input type="password" value="sk-demo-1234567890"></label>
+                  <label class="field"><span>文本模型</span><input value="chat-model"></label>
+                  <label class="field"><span>隐私模式</span><select><option>严格脱敏</option><option>标准</option><option>每次确认</option></select></label>
+                  <label class="field"><span>学校配置</span><input value="当前未启用" disabled></label>
+                </div>
+                <div class="ai-actions"><button class="btn ghost" id="testAi">测试连接</button><button class="btn primary" data-toast="演示：AI 配置已保存到本机加密存储">保存配置</button></div>
+                <div class="feature-toggles">
+                  <label><input type="checkbox" checked><span>个人简介生成</span><small>基于档案和选中材料</small></label>
+                  <label><input type="checkbox" checked><span>工作经历润色</span><small>不改变事实</small></label>
+                  <label><input type="checkbox" checked><span>材料说明 / 活动说明</span><small>生成草稿，人工确认</small></label>
+                  <label><input type="checkbox"><span>图片说明草稿</span><small>需要视觉模型</small></label>
+                  <label><input type="checkbox" checked><span>知识库问答</span><small>回答带出处</small></label>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2>本地存储</h2><span class="badge good">正常</span></div>
+              <div class="setting-row"><div><strong>资料仓位置</strong><small>D:\教师工作台\data</small></div><button class="btn small ghost" data-toast="演示：打开目录选择">更改</button></div>
+              <div class="setting-row"><div><strong>原图保留</strong><small>导出时使用压缩副本，原件不覆盖</small></div><span class="badge">已开启</span></div>
+              <div class="setting-row"><div><strong>备份</strong><small>每日本地备份 · 每周加密外置备份</small></div><button class="btn small ghost" data-toast="演示：开始一次备份">立即备份</button></div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2>远程访问</h2><span class="badge amber">Tailscale</span></div>
+              <div class="setting-row"><div><strong>私有网络</strong><small>仅本人设备可访问，不使用公网端口映射</small></div><span class="badge good">已连接</span></div>
+              <div class="setting-row"><div><strong>双重验证</strong><small>登录密码 + TOTP</small></div><span class="badge good">已开启</span></div>
+              <div class="setting-row"><div><strong>远程权限</strong><small>默认只读，下载需二次确认</small></div><span class="badge">只读</span></div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-overlay" id="generateModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div><p class="eyebrow">GENERATE</p><h2>生成材料包</h2></div>
+        <button class="icon-button" id="closeGenerate" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="generation-steps" id="generationSteps">
+          <div class="gen-step" data-step="1"><span>1</span><div><strong>整理材料</strong><small>按板块与时间范围筛选</small></div></div>
+          <div class="gen-step" data-step="2"><span>2</span><div><strong>排版目录</strong><small>计算页码并回填目录</small></div></div>
+          <div class="gen-step" data-step="3"><span>3</span><div><strong>生成文件</strong><small>PDF / DOCX / Excel</small></div></div>
+        </div>
+        <div class="gen-result" id="genResult">
+          <strong>生成完成</strong>
+          <p>演示模式：正式版会生成以下文件。</p>
+          <ul>
+            <li>2026高级职称_佐证材料包.pdf</li>
+            <li>2026高级职称_材料清单.xlsx</li>
+            <li>2026高级职称_个人简介.docx</li>
+            <li>2026高级职称_材料包.zip</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="cancelGenerate">取消</button>
+        <button class="btn primary" id="startGenerate">开始生成</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="importModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div><p class="eyebrow">IMPORT ROSTER</p><h2>导入学生名单</h2></div>
+        <button class="icon-button" id="closeImport" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="import-drop"><strong>选择或拖拽 Excel 文件</strong><p>模板列：年级、班级、学号、姓名、性别、状态、备注</p><button class="btn ghost" data-toast="演示：已下载学生名单模板">下载模板</button></div>
+        <div class="import-preview">
+          <div class="import-preview-head"><span>学号</span><span>姓名</span><span>班级</span><span>状态</span></div>
+          <div><span>20260309</span><span>林同学</span><span>高一（3）班</span><span class="badge good">在读</span></div>
+          <div><span>20260310</span><span>许同学</span><span>高一（3）班</span><span class="badge good">在读</span></div>
+          <div><span>20260311</span><span>何同学</span><span>高一（3）班</span><span class="badge good">在读</span></div>
+        </div>
+        <div class="hint-box"><strong>校验提示</strong><span>演示数据：3 条学生记录，未发现重复学号。</span></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="cancelImport">取消</button>
+        <button class="btn primary" id="startImport">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="scheduleModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div><p class="eyebrow">NEW SCHEDULE</p><h2>新建日程</h2></div>
+        <button class="icon-button" id="closeSchedule" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <label class="field"><span>日期</span><input type="date" id="scheduleDate" value="2026-12-02"></label>
+          <label class="field"><span>时间</span><input type="time" id="scheduleTime" value="09:00"></label>
+          <label class="field"><span>类别</span><select id="scheduleCategory"><option value="teaching">教学工作</option><option value="classwork">班级工作</option><option value="activity">教育活动</option><option value="application">申报事项（职称 / 评优 / 推荐）</option><option value="personal">个人事务</option></select></label>
+          <label class="field"><span>提醒</span><select id="scheduleReminder"><option>提前 1 天</option><option>提前 3 天</option><option>提前 1 周</option><option>当天提醒</option></select></label>
+          <label class="field full"><span>事项名称</span><input type="text" id="scheduleTitle" placeholder="例如：提交高级职称申报材料"></label>
+        </div>
+        <div class="hint-box" id="scheduleApplicationHint" hidden><strong>申报提醒</strong><span>保存后将启用申报待办；评审标准仍需在知识库上传评审文件后由 AI 分析生成。</span></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="cancelSchedule">取消</button>
+        <button class="btn primary" id="saveSchedule">保存日程</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="applicationModal" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div><p class="eyebrow">APPLICATION STANDARD</p><h2>新建申报项目</h2></div>
+        <button class="icon-button" id="closeApplicationModal" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <label class="field"><span>申报类型</span><select id="applicationType"><option value="title">职称评审</option><option value="honor">评优评先</option><option value="recommend">推荐申报</option></select></label>
+          <label class="field"><span>申报截止日期</span><input type="date" id="applicationDeadlineInput" value="2026-12-20"></label>
+          <label class="field full"><span>项目名称</span><input type="text" id="applicationNameInput" value="2026 年高级教师职称申报"></label>
+          <label class="field full"><span>评审文件（来自我的知识库）</span><select id="applicationFile"><option>2026 年高级教师职称评审通知.pdf</option><option>市级优秀教师评选办法.pdf</option><option>骨干教师推荐申报通知.docx</option><option>暂不选择，稍后上传</option></select></label>
+        </div>
+        <div class="ai-analysis-preview">
+          <div class="analysis-preview-head"><strong>AI 评审标准提取</strong><span class="badge">需启用 AI</span></div>
+          <p>系统会从评审文件中提取申报条件、时间口径、材料类别和硬性要求，再与你已归档的材料逐项比对。</p>
+          <div class="analysis-steps"><span>解析文件</span><span>形成评审意见</span><span>核对材料</span><span>生成缺口清单</span></div>
+        </div>
+        <label class="check-line"><input type="checkbox" id="addApplicationToSchedule" checked><span>同时加入日程，并按截止日期提醒</span></label>
+        <div class="hint-box"><strong>隐私与边界</strong><span>只把选定的评审文件发送给当前配置的 AI；个人证书原件默认不出本机。系统仅辅助整理，不替代学校或评审机构的正式审核。</span></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="cancelApplicationModal">取消</button>
+        <button class="btn primary" id="createApplication">分析并启用</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="themeModal" aria-hidden="true">
+    <div class="modal theme-modal">
+      <div class="modal-head">
+        <div><p class="eyebrow">APPEARANCE STUDIO</p><h2>界面风格实验台</h2></div>
+        <button class="icon-button" id="closeThemeModal" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="theme-intro">同一套工作台，用三种视觉语言适配不同年龄段和学校气质。切换会立即应用到整个原型。</p>
+        <div class="theme-options">
+          <button class="theme-option" data-theme-choice="playful">
+            <span class="theme-preview preview-playful"><i></i><i></i><i></i></span>
+            <strong>童趣课堂</strong><small>圆润、温暖、亲和；适合小学和低年级场景</small>
+          </button>
+          <button class="theme-option active" data-theme-choice="youth">
+            <span class="theme-preview preview-youth"><i></i><i></i><i></i></span>
+            <strong>青春校园</strong><small>清爽、活力、清晰；适合中学与日常班级管理</small>
+          </button>
+          <button class="theme-option" data-theme-choice="calm">
+            <span class="theme-preview preview-calm"><i></i><i></i><i></i></span>
+            <strong>沉稳书房</strong><small>克制、专业、低干扰；适合教师办公与长时间使用</small>
+          </button>
+        </div>
+        <div class="appearance-row"><div><strong>明暗模式</strong><small>深色模式降低夜间批改和整理材料时的亮度刺激</small></div><div class="mode-switch"><button data-mode-choice="light" class="active">浅色</button><button data-mode-choice="dark">深色</button></div></div>
+        <div class="hint-box"><strong>当前方案</strong><span id="themeCurrentText">青春校园 · 浅色模式</span></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="resetTheme">恢复默认</button>
+        <button class="btn primary" id="applyTheme">应用此风格</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer-overlay" id="studentDrawer" aria-hidden="true">
+    <aside class="student-drawer" role="dialog" aria-modal="true" aria-labelledby="studentName">
+      <div class="drawer-head">
+        <div><p class="eyebrow">STUDENT PROFILE</p><h2>学生档案</h2></div>
+        <button class="icon-button" id="closeStudentDrawer" aria-label="关闭">×</button>
+      </div>
+      <div class="drawer-body">
+        <div class="student-hero">
+          <div id="studentAvatarLarge" class="student-avatar-large"></div>
+          <div class="student-hero-copy"><span class="badge" id="studentSeatBadge">第 1 排 · 01 座</span><h2 id="studentName">王雨桐</h2><p id="studentMeta">高一（3）班 · 学号 20260301 · 女生</p><div class="student-tags"><span class="tag teal">语文课代表</span><span class="tag">朗读社</span></div></div>
+        </div>
+
+        <div class="student-kpis">
+          <div><span>综合表现</span><strong id="studentScore">92</strong><small>阶段评价</small></div>
+          <div><span>本周动态</span><strong id="studentEvents">3</strong><small>条记录</small></div>
+          <div><span>作业按时率</span><strong id="studentHomework">98%</strong><small>近 8 周</small></div>
+          <div><span>出勤</span><strong id="studentAttendance">100%</strong><small>本学期</small></div>
+        </div>
+
+        <section class="drawer-card radar-card">
+          <div class="drawer-card-head"><div><p class="eyebrow">GROWTH RADAR</p><h3>综合表现画像</h3></div><span class="badge good">阶段评价</span></div>
+          <div class="radar-wrap"><svg class="radar-chart" id="studentRadar" viewBox="0 0 220 190" aria-label="学生综合表现雷达图"></svg><div class="radar-legend"><span><i class="dot teal"></i>本人</span><span><i class="dot"></i>班级平均</span></div></div>
+          <p class="chart-note">不用于学生排名；用于发现优势、观察变化和选择沟通切入点。</p>
+        </section>
+
+        <section class="drawer-card">
+          <div class="drawer-card-head"><div><p class="eyebrow">RECENT TREND</p><h3>近 6 周课堂参与</h3></div><span class="badge amber">上升</span></div>
+          <div class="mini-trend" id="studentTrend"></div>
+          <div class="trend-labels"><span>第 9 周</span><span>第 14 周</span></div>
+        </section>
+
+        <section class="drawer-card">
+          <div class="drawer-card-head"><div><p class="eyebrow">RECENT RECORDS</p><h3>综合表现记录</h3></div><button class="text-link" data-toast="演示：打开该学生全部表现记录">全部 →</button></div>
+          <div class="student-record-list" id="studentRecordList"></div>
+        </section>
+
+        <section class="drawer-card">
+          <div class="drawer-card-head"><div><p class="eyebrow">BASIC INFO</p><h3>基本信息</h3></div><span class="badge">班级可见</span></div>
+          <div class="student-info-grid"><div><span>班级</span><strong>高一（3）班</strong></div><div><span>学号</span><strong id="studentInfoNo">20260301</strong></div><div><span>座位</span><strong id="studentInfoSeat">第 1 排 · 01 座</strong></div><div><span>家长联系方式</span><strong>138****1024</strong></div><div><span>本学期导师</span><strong>林老师</strong></div><div><span>档案隐私</span><strong>仅班主任可见</strong></div></div>
+        </section>
+      </div>
+      <div class="drawer-foot"><button class="btn ghost" data-toast="演示：打开家校沟通记录">家校沟通</button><button class="btn primary" data-toast="演示：打开学生表现记录表单">记录表现</button></div>
+    </aside>
+  </div>
+
+  <div class="modal-overlay" id="chartGuideModal" aria-hidden="true">
+    <div class="modal chart-guide-modal">
+      <div class="modal-head">
+        <div><p class="eyebrow">VISUALIZATION NOTES</p><h2>班级数据图表方案</h2></div>
+        <button class="icon-button" id="closeChartGuide" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="theme-intro">先用“看懂一个学生、看清一个班”的原则选图。推荐优先采用趋势、分布和结构图，少用排名与百分制标签。</p>
+        <div class="chart-guide-grid">
+          <article class="chart-option recommended"><div class="chart-mini mini-radar"><i></i><i></i><i></i></div><div><strong>学生成长雷达 <em>推荐</em></strong><p>学习、参与、规范、合作、劳动五维；配合班级平均线。</p></div></article>
+          <article class="chart-option recommended"><div class="chart-mini mini-stack"><i></i><i></i><i></i></div><div><strong>作业完成堆叠柱 <em>推荐</em></strong><p>按时、补交、未交三层；按周或按学科分组。</p></div></article>
+          <article class="chart-option recommended"><div class="chart-mini mini-heat"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><strong>出勤与状态热力图 <em>推荐</em></strong><p>按日显示出勤、迟到、请假与关注状态，适合发现连续变化。</p></div></article>
+          <article class="chart-option"><div class="chart-mini mini-line"><i></i><i></i><i></i><i></i></div><div><strong>课堂参与趋势</strong><p>6—8 周平滑折线，突出变化，不使用排名。</p></div></article>
+          <article class="chart-option"><div class="chart-mini mini-donut"><i></i></div><div><strong>活动与评价结构</strong><p>环形图展示班级活动类型、荣誉类别或家校沟通渠道。</p></div></article>
+          <article class="chart-option"><div class="chart-mini mini-seatheat"><i></i><i></i><i></i><i></i><i></i><i></i></div><div><strong>座位分布热区</strong><p>按课堂参与或作业状态着色，帮助调整小组与座位。</p></div></article>
+        </div>
+        <div class="hint-box"><strong>呈现边界</strong><span>学生个体数据默认只显示趋势和阶段状态，不公开班级排名、家庭信息或完整成绩单。</span></div>
+      </div>
+      <div class="modal-foot"><button class="btn ghost" id="closeChartGuideBtn">先记录方案</button><button class="btn primary" id="closeChartGuideBtn2">关闭</button></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
