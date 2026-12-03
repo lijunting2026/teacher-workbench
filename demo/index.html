@@ -21,37 +21,66 @@
       </div>
 
       <nav class="nav" aria-label="主导航">
-        <button class="nav-item active" data-view="today">
+        <button class="nav-item active" data-view="today" data-nav-id="today">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4z"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
-          <span>今日工作台</span>
+          <span>今日</span>
         </button>
-        <button class="nav-item" data-view="teaching">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h8M8 11h6"/></svg>
-          <span>教学工作</span>
-        </button>
-        <button class="nav-item" data-view="growth">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4z"/><path d="M6 9v11h12V9"/><path d="M9 13h6"/></svg>
-          <span>成长档案</span>
-        </button>
-        <button class="nav-item" data-view="activities">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-2h4l2 2h4v13H4z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span>教育活动</span>
-        </button>
-        <button class="nav-item" data-view="application">
+
+        <div class="nav-group open" data-group="teaching">
+          <button class="nav-item nav-group-toggle" data-group-toggle="teaching" data-first-view="teaching" aria-expanded="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h8M8 11h6"/></svg>
+            <span>教学</span>
+            <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="nav-sub" data-group-panel="teaching">
+            <button class="nav-child" data-view="teaching" data-nav-id="timetable">一周课表</button>
+            <button class="nav-child" data-view="lesson" data-nav-id="lesson">备课中心</button>
+            <button class="nav-child" data-view="term" data-nav-id="term">学期计划</button>
+            <button class="nav-child" data-view="assignments" data-nav-id="assignments">作业中心</button>
+            <button class="nav-child" data-view="exams" data-nav-id="exams">考试与学情</button>
+            <button class="nav-child" data-view="research" data-nav-id="research">教学教研</button>
+            <button class="nav-child" data-view="resources" data-nav-id="resources">资源库</button>
+          </div>
+        </div>
+
+        <div class="nav-group" data-group="class">
+          <button class="nav-item nav-group-toggle" data-group-toggle="class" data-first-view="roster" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 20c0-2.2 1.3-4 3-4s3 1.8 3 4"/></svg>
+            <span>班级</span>
+            <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="nav-sub" data-group-panel="class">
+            <button class="nav-child" data-view="roster" data-nav-id="roster">学生名册</button>
+            <button class="nav-child" data-view="classwork" data-nav-id="seating" data-scroll="seatChartCard">座位表</button>
+            <button class="nav-child" data-view="classwork" data-nav-id="family" data-scroll="classFamily">家校沟通</button>
+            <button class="nav-child" data-view="classwork" data-nav-id="dynamics" data-scroll="classDynamics">学生动态</button>
+            <button class="nav-child" data-view="classwork" data-nav-id="weekly" data-scroll="classWeekly">班级周报</button>
+          </div>
+        </div>
+
+        <div class="nav-group" data-group="growth">
+          <button class="nav-item nav-group-toggle" data-group-toggle="growth" data-first-view="growth" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4z"/><path d="M6 9v11h12V9"/><path d="M9 13h6"/></svg>
+            <span>成长</span>
+            <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="nav-sub" data-group-panel="growth">
+            <button class="nav-child" data-view="growth" data-nav-id="growth">成长档案</button>
+            <button class="nav-child" data-view="activities" data-nav-id="activities">教育活动</button>
+          </div>
+        </div>
+
+        <button class="nav-item" data-view="application" data-nav-id="application">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
-          <span>申报中心</span>
+          <span>申报</span>
         </button>
-        <button class="nav-item" data-view="classwork">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 20c0-2.2 1.3-4 3-4s3 1.8 3 4"/></svg>
-          <span>班级工作</span>
-        </button>
-        <button class="nav-item" data-view="knowledge">
+        <button class="nav-item" data-view="knowledge" data-nav-id="knowledge">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v16H4z"/><path d="M9 4h5v16H9z"/><path d="M14 5l5-1 3 15-5 1z"/></svg>
-          <span>知识库与资源</span>
+          <span>知识库</span>
         </button>
-        <button class="nav-item" data-view="settings">
+        <button class="nav-item" data-view="settings" data-nav-id="settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-          <span>系统设置</span>
+          <span>设置</span>
         </button>
       </nav>
 
@@ -76,10 +105,20 @@
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
+          <button class="icon-button mobile-menu-button" id="mobileMenuToggle" aria-label="显示菜单" aria-controls="appSidebar" aria-expanded="false" title="显示菜单">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
           <div class="crumb">教师工作台 <span>/</span> <strong id="crumbText">今日工作台</strong></div>
           <span class="demo-pill">可交互原型</span>
         </div>
         <div class="topbar-right">
+          <label class="global-class">
+            <span>当前班级</span>
+            <select id="globalClass" aria-label="切换当前班级">
+              <option value="3">高一（3）班</option>
+              <option value="5">高一（5）班</option>
+            </select>
+          </label>
           <label class="global-search">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
             <input type="search" placeholder="搜索材料、活动、学生…">
@@ -267,27 +306,27 @@
 
         <section class="view" id="view-teaching">
           <div class="page-head">
-            <div><p class="eyebrow">TEACHING</p><h1>教学工作</h1><p class="sub">查看个人、班级和年级课表，统一维护任教班级、学生名单与任课关系。</p></div>
+            <div><p class="eyebrow">WEEKLY TIMETABLE</p><h1>一周课表</h1><p class="sub">个人课表告诉我什么时候上课；班级课表让我看清全班安排，调课时有据可查。</p></div>
             <div class="head-actions">
               <select class="select"><option>2026—2027 第一学期</option><option>2025—2026 第二学期</option></select>
-              <button class="btn ghost" id="openImportStudents">导入学生名单</button>
-              <button class="btn primary" data-toast="演示：打开新增班级表单">新增班级</button>
+              <button class="btn ghost" data-toast="演示：支持导入学校 Excel 课表，先预览再确认覆盖范围">导入课表</button>
+              <button class="btn primary" data-toast="演示：登记临时调课，确认后只影响指定日期">登记调课</button>
             </div>
           </div>
 
           <div class="stat-grid compact">
             <article class="stat-card"><span class="stat-label">任教班级</span><strong>2</strong><p>高一（3）班 · 高一（5）班</p></article>
-            <article class="stat-card"><span class="stat-label">学生总数</span><strong>92</strong><p>去重后 92 人</p></article>
-            <article class="stat-card"><span class="stat-label">班主任班级</span><strong>1</strong><p>高一（3）班</p></article>
-            <article class="stat-card accent"><span class="stat-label">当前学期</span><strong>2026 <small>秋</small></strong><p>名单最近更新 2026.09.01</p></article>
+            <article class="stat-card"><span class="stat-label">个人常规</span><strong>10 <small>节</small></strong><p>每班每周 5 节语文</p></article>
+            <article class="stat-card"><span class="stat-label">个人早测</span><strong>2 <small>次</small></strong><p>每班每周各 1 次</p></article>
+            <article class="stat-card accent"><span class="stat-label">个人晚修</span><strong>2 <small>次</small></strong><p>每班每周各 1 次</p></article>
           </div>
 
           <section class="card timetable-card" id="teachingTimetable">
             <div class="timetable-head">
               <div class="timetable-title">
                 <p class="eyebrow">WEEKLY TIMETABLE</p>
-                <h2>一周课程表</h2>
-                <p>个人课表由任课关系自动生成；班级课表和年级课表可从学校课表导入，含早测与晚修。</p>
+                <h2>个人与班级课表</h2>
+                <p>个人课表只显示我的课；班级课表显示全班排课，调课时可对照查看。</p>
               </div>
               <div class="timetable-actions">
                 <div class="segmented" id="timetableScopes" role="tablist" aria-label="课程表类型">
@@ -298,6 +337,12 @@
                 <select class="select timetable-target" id="timetableTarget" aria-label="选择班级或年级"></select>
                 <button class="btn small ghost" data-toast="演示：支持导入学校 Excel 课表，导入后可查看调课记录">导入课表</button>
               </div>
+            </div>
+
+            <div class="timetable-rule">
+              <span><strong>班级</strong> 早测周一至周五 · 晚修周一至周五及周日</span>
+              <span><strong>个人</strong> 每班每周各 1 次早测和晚修，跨班累加</span>
+              <span><strong>统计</strong> 早测、晚修不计入常规周课时</span>
             </div>
 
             <div class="timetable-meta-row">
@@ -406,6 +451,228 @@
               <div class="import-card"><strong>导入学生名单</strong><p>支持 Excel，先预览后导入。</p><button class="btn ghost full" id="openImportStudents2">选择 Excel</button></div>
               <div class="roster-note"><span class="dot amber"></span><p>名单变更会保留导入批次，历史周报不随名单变化。</p></div>
             </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-roster">
+          <div class="page-head">
+            <div><p class="eyebrow">CLASS ROSTER</p><h1>学生名册</h1><p class="sub">班级和名单是课表、作业、考试、学情的唯一数据源；导入先预览，删除进回收站。</p></div>
+            <div class="head-actions">
+              <button class="btn ghost" data-toast="演示：回收站保留 30 天，可恢复班级或学生">回收站</button>
+              <button class="btn ghost" id="openImportStudents">导入学生名单</button>
+              <button class="btn primary" data-toast="演示：打开新增学生表单">新增学生</button>
+            </div>
+          </div>
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">当前班级</span><strong>46</strong><p>男生 24 · 女生 22</p></article>
+            <article class="stat-card"><span class="stat-label">任教学生</span><strong>92</strong><p>两个班去重后 92 人</p></article>
+            <article class="stat-card"><span class="stat-label">最近导入</span><strong>46 <small>条</small></strong><p>2026.09.01 · 无重复</p></article>
+            <article class="stat-card accent"><span class="stat-label">回收站</span><strong>1 <small>人</small></strong><p>30 天内可恢复</p></article>
+          </div>
+          <div id="rosterMount"></div>
+        </section>
+
+        <section class="view" id="view-lesson">
+          <div class="page-head">
+            <div><p class="eyebrow">LESSON STUDIO</p><h1>备课中心</h1><p class="sub">从课表生成一课，按学科模板写教案，版本、资源和学生薄弱点都留在同一处。</p></div>
+            <div class="head-actions">
+              <button class="btn ghost" data-toast="演示：导入备课文稿或分享包">导入分享包</button>
+              <button class="btn primary" data-toast="演示：从本周课表选择一课开始备课">从课表新建</button>
+            </div>
+          </div>
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">本周待备</span><strong>2 <small>课时</small></strong><p>明后天各 1 节</p></article>
+            <article class="stat-card"><span class="stat-label">已备课时</span><strong>8</strong><p>本周完成度 80%</p></article>
+            <article class="stat-card"><span class="stat-label">沉淀教案</span><strong>36</strong><p>可复用到下一轮</p></article>
+            <article class="stat-card accent"><span class="stat-label">版本快照</span><strong>12</strong><p>定稿自动留版本</p></article>
+          </div>
+          <div class="work-layout">
+            <section class="card lesson-main">
+              <div class="lesson-head">
+                <div><span class="tag teal">进行中</span><span class="tag">高一（3）班 · 语文</span><h2>《故都的秋》第 2 课时</h2><p>2026.12.04 周四 · 第 3 节 · 教学楼 302</p></div>
+                <div class="head-actions"><button class="btn small ghost" data-toast="演示：打开历史版本对比">版本 3</button><button class="btn small primary" data-toast="演示：保存并生成新版本快照">保存定稿</button></div>
+              </div>
+              <div class="lesson-flow">
+                <div class="lesson-step done"><span class="step-no">01</span><div><strong>教学目标</strong><p>从景物、语言和情感三条线理解“清、静、悲凉”的审美基调。</p></div><span class="badge good">已填</span></div>
+                <div class="lesson-step done"><span class="step-no">02</span><div><strong>重点与难点</strong><p>重点：写景层次；难点：由景入情的表达逻辑。</p></div><span class="badge good">已填</span></div>
+                <div class="lesson-step done"><span class="step-no">03</span><div><strong>导入</strong><p>用两幅秋景图对比，唤起学生对“故乡之秋”的直觉差异。</p></div><span class="badge good">已填</span></div>
+                <div class="lesson-step"><span class="step-no">04</span><div><strong>探究活动</strong><p>待补：圈画关键句，比较南北之秋的描写顺序。</p></div><span class="badge amber">待完善</span></div>
+                <div class="lesson-step"><span class="step-no">05</span><div><strong>练习与作业</strong><p>分层练习：基础梳理 6 题，变式 2 题，拔高 1 题。</p></div><span class="badge good">已填</span></div>
+                <div class="lesson-step"><span class="step-no">06</span><div><strong>课后反思</strong><p>课后填写，自动带入下一课时备课。</p></div><span class="badge">课后</span></div>
+              </div>
+            </section>
+            <aside class="work-side">
+              <section class="card">
+                <div class="card-head"><h2>从课表新建</h2><span class="badge">今天</span></div>
+                <div class="mini-list">
+                  <div><span class="dot teal"></span><div><strong>高一（3）班 · 第 5 节</strong><small>《故都的秋》第 3 课时</small></div><button class="text-link" data-toast="演示：已从课表创建备课">创建</button></div>
+                  <div><span class="dot amber"></span><div><strong>高一（5）班 · 第 7 节</strong><small>作文讲评 · 待备</small></div><button class="text-link" data-toast="演示：已从课表创建备课">创建</button></div>
+                </div>
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>资源与薄弱点</h2><span class="badge amber">自动关联</span></div>
+                <div class="link-chips"><span>单元教学设计</span><span>朗读音频</span><span>《故都的秋》课件</span></div>
+                <div class="hint-box"><strong>班级薄弱点</strong><span>“景物描写作用”得分率 64%，建议本课增加对比阅读。</span></div>
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>版本历史</h2><span class="muted">3 个版本</span></div>
+                <div class="version-row"><span>v3 · 今天 10:24</span><strong>当前</strong></div>
+                <div class="version-row"><span>v2 · 昨天 16:08</span><button class="text-link" data-toast="演示：打开版本对比">对比</button></div>
+                <div class="version-row"><span>v1 · 12.01 20:15</span><button class="text-link" data-toast="演示：打开版本对比">对比</button></div>
+              </section>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-term">
+          <div class="page-head">
+            <div><p class="eyebrow">TERM PLAN</p><h1>学期计划</h1><p class="sub">按周和课时安排进度，直接看到哪一课还没备、哪一课已经完成。</p></div>
+            <div class="head-actions"><button class="btn ghost" data-toast="演示：从教学计划模板导入">导入计划</button><button class="btn primary" data-toast="演示：新增一条学期计划">新增课时</button></div>
+          </div>
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">本学期计划</span><strong>42 <small>课时</small></strong><p>已完成 28 课时</p></article>
+            <article class="stat-card"><span class="stat-label">本周进度</span><strong>5 / 6</strong><p>还差 1 课时未备</p></article>
+            <article class="stat-card"><span class="stat-label">进度偏差</span><strong>+1</strong><p>比计划快 1 课时</p></article>
+            <article class="stat-card accent"><span class="stat-label">期末预留</span><strong>3 <small>课时</small></strong><p>复习与讲评</p></article>
+          </div>
+          <section class="card">
+            <div class="card-head"><div><p class="eyebrow">UNIT PROGRESS</p><h2>必修上册 · 第六单元</h2></div><span class="badge good">进行中</span></div>
+            <div class="plan-table">
+              <div class="plan-head"><span>周次</span><span>课时</span><span>单元 / 课文</span><span>备课状态</span><span>计划日期</span><span>操作</span></div>
+              <div class="plan-row"><span>第 14 周</span><span>第 3 节</span><strong>《故都的秋》第 2 课时</strong><span><i class="dot teal"></i> 已备</span><span>12.04</span><button class="text-link" data-toast="演示：打开备课">查看</button></div>
+              <div class="plan-row"><span>第 14 周</span><span>第 5 节</span><strong>《故都的秋》第 3 课时</strong><span><i class="dot amber"></i> 进行中</span><span>12.04</span><button class="text-link" data-toast="演示：打开备课">继续</button></div>
+              <div class="plan-row"><span>第 14 周</span><span>第 7 节</span><strong>作文讲评 · 景物描写</strong><span><i class="dot"></i> 未备</span><span>12.05</span><button class="text-link" data-toast="演示：从课表创建备课">去备课</button></div>
+              <div class="plan-row"><span>第 15 周</span><span>第 1 节</span><strong>《荷塘月色》第 1 课时</strong><span><i class="dot"></i> 未备</span><span>12.08</span><button class="text-link" data-toast="演示：从课表创建备课">去备课</button></div>
+              <div class="plan-row"><span>第 15 周</span><span>第 3 节</span><strong>《荷塘月色》第 2 课时</strong><span><i class="dot"></i> 未备</span><span>12.09</span><button class="text-link" data-toast="演示：从课表创建备课">去备课</button></div>
+            </div>
+            <div class="plan-foot"><span>显示第 14—15 周 · 共 42 课时</span><div class="progress"><span style="width:67%"></span></div><strong>67%</strong></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-assignments">
+          <div class="page-head">
+            <div><p class="eyebrow">ASSIGNMENTS</p><h1>作业中心</h1><p class="sub">按班级和分层布置作业，收齐情况、错题归集和备课联动在一页完成。</p></div>
+            <div class="head-actions"><button class="btn ghost" data-toast="演示：从题库选题">从题库选题</button><button class="btn primary" data-toast="演示：新建分层作业">布置作业</button></div>
+          </div>
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">进行中</span><strong>3</strong><p>本周布置 5 次</p></article>
+            <article class="stat-card"><span class="stat-label">平均提交</span><strong>94%</strong><p>两个班合计</p></article>
+            <article class="stat-card"><span class="stat-label">待批</span><strong>12 <small>份</small></strong><p>客观题已自动批改</p></article>
+            <article class="stat-card accent"><span class="stat-label">错题归集</span><strong>28 <small>题</small></strong><p>待确认知识点</p></article>
+          </div>
+          <div class="work-layout">
+            <section class="card">
+              <div class="card-head"><h2>本周作业</h2><span class="muted">按截止时间排序</span></div>
+              <div class="work-table assignment-table-new">
+                <div class="work-head"><span>作业</span><span>班级</span><span>分层</span><span>截止</span><span>提交</span><span>状态</span></div>
+                <div class="work-row"><div><strong>《故都的秋》基础梳理</strong><small>6 道选择题 · 2 道简答</small></div><span>高一（3）班</span><span class="tag">基础</span><span>12.04</span><span>43 / 46</span><span class="badge amber">待批</span></div>
+                <div class="work-row"><div><strong>景物描写对比阅读</strong><small>变式 2 题 · 拔高 1 题</small></div><span>高一（5）班</span><span class="tag amber">分层</span><span>12.05</span><span>41 / 46</span><span class="badge good">已批</span></div>
+                <div class="work-row"><div><strong>单元字词积累</strong><small>基础 20 题 · 自动批改</small></div><span>两个班</span><span class="tag">基础</span><span>12.06</span><span>88 / 92</span><span class="badge good">已批</span></div>
+                <div class="work-row"><div><strong>作文：故乡的秋</strong><small>提纲 + 600 字</small></div><span>高一（3）班</span><span class="tag amber">拔高</span><span>12.08</span><span>12 / 46</span><span class="badge">进行中</span></div>
+              </div>
+            </section>
+            <aside class="work-side">
+              <section class="card">
+                <div class="card-head"><h2>薄弱知识点 Top3</h2><span class="badge amber">近 2 周</span></div>
+                <div class="bar-list">
+                  <div class="bar-row"><span>景物描写作用</span><div class="bar-track"><i style="width:64%"></i></div><b>64%</b></div>
+                  <div class="bar-row"><span>情感线索</span><div class="bar-track"><i style="width:71%"></i></div><b>71%</b></div>
+                  <div class="bar-row"><span>语言赏析</span><div class="bar-track"><i style="width:76%"></i></div><b>76%</b></div>
+                </div>
+                <div class="hint-box"><strong>下一步</strong><span>把“景物描写作用”加入下一课时备课，安排 2 道变式练习。</span></div>
+              </section>
+              <section class="card">
+                <div class="card-head"><h2>批改状态</h2><span class="muted">客观题自动</span></div>
+                <div class="mini-list">
+                  <div><span class="dot teal"></span><div><strong>客观题</strong><small>已自动批改 68 份</small></div><b>100%</b></div>
+                  <div><span class="dot amber"></span><div><strong>主观题</strong><small>待教师确认 12 份</small></div><b>26%</b></div>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-exams">
+          <div class="page-head">
+            <div><p class="eyebrow">EXAM & ANALYTICS</p><h1>考试与学情</h1><p class="sub">班级看整体，个人看变化；未录入成绩的学生不计入统计，也不会被当成 0 分。</p></div>
+            <div class="head-actions"><button class="btn ghost" data-toast="演示：导入成绩表，先预览再确认">导入成绩</button><button class="btn primary" data-toast="演示：生成可编辑的学情报告">生成学情报告</button></div>
+          </div>
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">班级平均分</span><strong>82.4</strong><p>高一（3）班 · 44 人计入</p></article>
+            <article class="stat-card"><span class="stat-label">及格率</span><strong>91%</strong><p>40 / 44 人</p></article>
+            <article class="stat-card"><span class="stat-label">优秀率</span><strong>24%</strong><p>10 / 44 人</p></article>
+            <article class="stat-card accent"><span class="stat-label">预警学生</span><strong>3</strong><p>连续两次下降</p></article>
+          </div>
+          <div class="analysis-note"><span class="dot amber"></span><span>本次考试 46 人，已录入 44 人，未录入 2 人。未录入不计入平均分、及格率和预警统计。</span></div>
+          <div class="two-col">
+            <section class="card">
+              <div class="card-head"><div><p class="eyebrow">SCORE TREND</p><h2>班级平均分趋势</h2></div><span class="badge good">近 5 次</span></div>
+              <div class="score-chart">
+                <div class="score-col"><span>78.2</span><i style="height:56%"></i><small>月考1</small></div>
+                <div class="score-col"><span>80.6</span><i style="height:64%"></i><small>月考2</small></div>
+                <div class="score-col"><span>79.4</span><i style="height:60%"></i><small>期中</small></div>
+                <div class="score-col"><span>83.1</span><i style="height:75%"></i><small>月考3</small></div>
+                <div class="score-col current"><span>82.4</span><i style="height:72%"></i><small>月考4</small></div>
+              </div>
+              <p class="chart-note">按班级平均分绘制，不展示学生排名。</p>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2>知识点得分率</h2><span class="badge amber">薄弱 Top3</span></div>
+              <div class="bar-list large">
+                <div class="bar-row"><span>景物描写作用</span><div class="bar-track"><i style="width:64%"></i></div><b>64%</b></div>
+                <div class="bar-row"><span>情感线索分析</span><div class="bar-track"><i style="width:71%"></i></div><b>71%</b></div>
+                <div class="bar-row"><span>语言赏析</span><div class="bar-track"><i style="width:76%"></i></div><b>76%</b></div>
+                <div class="bar-row"><span>结构梳理</span><div class="bar-track"><i style="width:84%"></i></div><b>84%</b></div>
+              </div>
+            </section>
+          </div>
+          <div class="three-col">
+            <section class="card"><div class="card-head"><h2>预警学生</h2><span class="badge weak">3 人</span></div><div class="mini-list"><div><span class="dot amber"></span><div><strong>王同学</strong><small>连续两次下降 · 建议沟通</small></div><button class="text-link" data-toast="演示：打开学生学情">查看</button></div><div><span class="dot amber"></span><div><strong>李同学</strong><small>基础题失分集中</small></div><button class="text-link" data-toast="演示：打开学生学情">查看</button></div><div><span class="dot red"></span><div><strong>陈同学</strong><small>缺考 1 次 · 数据不足</small></div><button class="text-link" data-toast="演示：打开学生学情">查看</button></div></div></section>
+            <section class="card"><div class="card-head"><h2>学情报告</h2><span class="badge">草稿</span></div><div class="weekly-sheet compact-sheet"><p class="weekly-eyebrow">高一（3）班 · 12 月月考</p><h3>整体稳定，景物描写仍是短板</h3><p>建议下一阶段安排 2 次对比阅读，并在作业中加入分层变式。</p></div><button class="btn ghost full" data-toast="演示：生成可编辑的学情报告">生成报告</button></section>
+            <section class="card"><div class="card-head"><h2>数据口径</h2><span class="badge good">诚实统计</span></div><div class="source-list"><div><span class="dot teal"></span><p><strong>44 人计入</strong><small>已录入且有有效成绩</small></p></div><div><span class="dot amber"></span><p><strong>2 人未录入</strong><small>不按 0 分处理</small></p></div><div><span class="dot"></span><p><strong>不展示排名</strong><small>只看个人变化与班级整体</small></p></div></div></section>
+          </div>
+        </section>
+
+        <section class="view" id="view-research">
+          <div class="page-head">
+            <div><p class="eyebrow">TEACHING RESEARCH</p><h1>教学教研</h1><p class="sub">集体备课、听评课、公开课和专题研讨，记录过程，也沉淀为成长档案与申报佐证。</p></div>
+            <div class="head-actions"><button class="btn ghost" data-toast="演示：导入听课记录">导入记录</button><button class="btn primary" data-toast="演示：新增教研记录">新增记录</button></div>
+          </div>
+          <div class="stat-grid compact">
+            <article class="stat-card"><span class="stat-label">本学期教研</span><strong>12 <small>次</small></strong><p>集体备课 6 次</p></article>
+            <article class="stat-card"><span class="stat-label">听评课</span><strong>18 <small>节</small></strong><p>已超过学期要求</p></article>
+            <article class="stat-card"><span class="stat-label">公开课</span><strong>2 <small>次</small></strong><p>校级 / 市级各 1 次</p></article>
+            <article class="stat-card accent"><span class="stat-label">可关联材料</span><strong>9 <small>项</small></strong><p>可进入成长档案</p></article>
+          </div>
+          <div class="work-layout">
+            <section class="card">
+              <div class="card-head"><h2>教研记录</h2><div class="filter-chips"><button class="chip active">全部</button><button class="chip">集体备课</button><button class="chip">听评课</button><button class="chip">公开课</button></div></div>
+              <div class="research-list">
+                <article class="research-row"><div class="research-date"><strong>12.03</strong><span>周三</span></div><div><span class="tag teal">集体备课</span><h3>第六单元整体教学设计</h3><p>高一语文备课组 · 8 人 · 主备：林老师</p><div class="link-chips"><span>备课稿</span><span>课件</span><span>2 张照片</span></div></div><button class="btn small ghost" data-toast="演示：打开教研记录">打开</button></article>
+                <article class="research-row"><div class="research-date"><strong>11.28</strong><span>周五</span></div><div><span class="tag">听评课</span><h3>《荷塘月色》同课异构</h3><p>高一（5）班 · 听课 2 节 · 评课记录已整理</p><div class="link-chips"><span>听课记录</span><span>评课要点</span></div></div><button class="btn small ghost" data-toast="演示：打开教研记录">打开</button></article>
+                <article class="research-row"><div class="research-date"><strong>11.18</strong><span>周二</span></div><div><span class="tag amber">公开课</span><h3>校级公开课《故都的秋》</h3><p>高一（3）班 · 听课教师 26 人 · 已关联证书</p><div class="link-chips"><span>教学设计</span><span>现场照片</span><span>荣誉证书</span></div></div><button class="btn small ghost" data-toast="演示：打开教研记录">打开</button></article>
+              </div>
+            </section>
+            <aside class="work-side">
+              <section class="card"><div class="card-head"><h2>可进入申报</h2><span class="badge good">已关联</span></div><div class="source-list"><div><span class="dot teal"></span><p><strong>公开课佐证</strong><small>通知、教案、照片、证书</small></p></div><div><span class="dot teal"></span><p><strong>教研活动</strong><small>记录、签到、照片</small></p></div><div><span class="dot amber"></span><p><strong>听评课</strong><small>还缺 1 份评课记录</small></p></div></div><button class="btn ghost full" data-toast="演示：打开申报材料映射">查看申报映射</button></section>
+              <section class="card"><div class="card-head"><h2>本学期节奏</h2><span class="muted">每周三</span></div><div class="mini-list"><div><span class="dot teal"></span><div><strong>集体备课</strong><small>每周三 15:10 · 教研楼 201</small></div></div><div><span class="dot"></span><div><strong>听评课</strong><small>本月已完成 3 节</small></div></div></div></section>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-resources">
+          <div class="page-head">
+            <div><p class="eyebrow">RESOURCE LIBRARY</p><h1>资源库</h1><p class="sub">课件、视频、文献和外部链接按学科与知识点整理，可全屏演示，也可引用到备课。</p></div>
+            <div class="head-actions"><button class="btn ghost" data-toast="演示：导入本地资源">导入资源</button><button class="btn primary" data-toast="演示：新增外部链接">新增资源</button></div>
+          </div>
+          <div class="toolbar resource-toolbar"><div class="filter-chips"><button class="chip active">全部</button><button class="chip">课件</button><button class="chip">视频</button><button class="chip">文献</button><button class="chip">外部链接</button></div><span class="muted">共 128 条 · 最近更新 12.03</span></div>
+          <div class="resource-grid">
+            <article class="card resource-card"><div class="resource-top"><span class="tag teal">课件</span><span class="badge good">已引用</span></div><h3>《故都的秋》情境朗读课件</h3><p>18 页 · 含范读音频、秋景对比图、课堂提问链。</p><div class="resource-meta"><span>高中语文 · 必修上册</span><span>12.01</span></div><div class="resource-actions"><button class="btn small ghost" data-toast="演示：全屏演示课件">全屏演示</button><button class="btn small ghost" data-toast="演示：引用到备课">引用到备课</button></div></article>
+            <article class="card resource-card"><div class="resource-top"><span class="tag">视频</span><span class="badge">8 分钟</span></div><h3>故都的秋 · 名家朗诵</h3><p>朗读节奏与情感层次示范，可用于导入或朗读指导。</p><div class="resource-meta"><span>高中语文 · 散文</span><span>11.28</span></div><div class="resource-actions"><button class="btn small ghost" data-toast="演示：全屏播放视频">全屏播放</button><button class="btn small ghost" data-toast="演示：引用到备课">引用到备课</button></div></article>
+            <article class="card resource-card"><div class="resource-top"><span class="tag amber">文献</span><span class="badge">PDF</span></div><h3>写景散文教学中的审美体验</h3><p>期刊论文 · 6 页 · 已标注可引用段落。</p><div class="resource-meta"><span>语文教学 · 2024</span><span>11.20</span></div><div class="resource-actions"><button class="btn small ghost" data-toast="演示：打开文献">打开</button><button class="btn small ghost" data-toast="演示：引用到备课">引用到备课</button></div></article>
+            <article class="card resource-card"><div class="resource-top"><span class="tag">外部链接</span><span class="badge good">可访问</span></div><h3>国家中小学智慧教育平台 · 高中语文</h3><p>单元课程、名师课例和作业设计。</p><div class="resource-meta"><span>外部资源 · 已收藏</span><span>11.18</span></div><div class="resource-actions"><button class="btn small ghost" data-toast="演示：全屏打开外部资源">全屏演示</button><button class="btn small ghost" data-toast="演示：引用到备课">引用到备课</button></div></article>
+            <article class="card resource-card"><div class="resource-top"><span class="tag teal">课件</span><span class="badge">可复用</span></div><h3>第六单元整体教学设计</h3><p>单元目标、课时安排、评价任务与作业分层。</p><div class="resource-meta"><span>高中语文 · 必修上册</span><span>11.15</span></div><div class="resource-actions"><button class="btn small ghost" data-toast="演示：全屏演示课件">全屏演示</button><button class="btn small ghost" data-toast="演示：引用到备课">引用到备课</button></div></article>
+            <article class="card resource-card"><div class="resource-top"><span class="tag">文档</span><span class="badge">DOCX</span></div><h3>景物描写作用 · 分层练习</h3><p>基础 8 题、变式 4 题、拔高 2 题，含答案与解析。</p><div class="resource-meta"><span>作业资源 · 可编辑</span><span>12.02</span></div><div class="resource-actions"><button class="btn small ghost" data-toast="演示：打开文档">打开</button><button class="btn small ghost" data-toast="演示：引用到作业">引用到作业</button></div></article>
           </div>
         </section>
 
@@ -667,9 +934,11 @@
 
           <section class="card seat-chart-card" id="seatChartCard">
             <div class="card-head seat-chart-head">
-              <div><p class="eyebrow">SEATING PLAN</p><h2>高一（3）班 · 班级座位表</h2><p class="seat-sub">当前布局：6 列 × 4 排 · 中间过道 · 第 1 页</p></div>
+              <div><p class="eyebrow">SEATING PLAN</p><h2>高一（3）班 · 班级座位表</h2><p class="seat-sub">当前布局：8 列 × 6 排 · 中间过道 · 单页显示</p></div>
               <div class="head-actions">
                 <span class="seat-tip"><span class="dot teal"></span><span id="seatDirtyState">拖动头像即可调换</span></span>
+                <button class="btn small ghost" id="openSeatPrint">打印座位表</button>
+                <button class="btn small ghost" id="openSeatProjection">投屏</button>
                 <button class="btn small ghost" id="openChartGuide">图表方案</button>
                 <button class="btn small ghost" id="seatLayoutSettings" data-toast="演示：打开座位表布局设置（列数、排数、过道）">座位表设置</button>
                 <button class="btn small primary" id="saveSeatChart">保存座位</button>
@@ -688,15 +957,15 @@
               <div class="seat-legend"><span><i class="legend-boy"></i>男生</span><span><i class="legend-girl"></i>女生</span><span><i class="legend-empty"></i>空座</span><span class="legend-help">点击头像查看学生档案 · 拖动头像调换座位</span></div>
               <div class="seat-grid" id="seatGrid" aria-label="班级座位表"></div>
               <div class="seat-page-foot">
-                <span id="seatPageMeta">第 1 页 / 共 2 页 · 46 人</span>
-                <div class="seat-pager"><button class="icon-button small" id="prevSeatPage" aria-label="上一页">‹</button><strong id="seatPageLabel">1 / 2</strong><button class="icon-button small" id="nextSeatPage" aria-label="下一页">›</button></div>
+                <span id="seatPageMeta">全部 46 人 · 单页显示</span>
+                <div class="seat-pager"><strong id="seatPageLabel">8 列 × 6 排 · 48 座</strong></div>
                 <span class="seat-privacy"><span class="dot amber"></span>学生信息仅本班班主任可见</span>
               </div>
             </div>
           </section>
 
           <div class="class-layout">
-            <section class="card">
+            <section class="card" id="classDynamics">
               <div class="card-head"><h2>学生动态</h2><button class="text-link" data-toast="演示：打开学生动态列表">全部 →</button></div>
               <div class="student-events">
                 <div class="student-event"><span class="event-time">今天 09:20</span><div><strong>王同学 · 课堂发言积极</strong><p>连续两次主动回答问题，已记录为过程性评价。</p><span class="tag">学习表现</span></div></div>
@@ -705,7 +974,7 @@
               </div>
             </section>
 
-            <section class="card weekly-card">
+            <section class="card weekly-card" id="classWeekly">
               <div class="card-head"><h2>班级周报</h2><span class="badge amber">草稿</span></div>
               <div class="weekly-sheet">
                 <p class="weekly-eyebrow">第 14 周 · 2026.11.30—12.06</p>
@@ -728,7 +997,7 @@
               <div class="album-meta"><span>最近上传：运动会 26 张</span><span class="badge">待整理</span></div>
             </section>
 
-            <section class="card">
+            <section class="card" id="classFamily">
               <div class="card-head"><h2>家校沟通记录</h2><button class="text-link" data-toast="演示：打开沟通记录">全部 →</button></div>
               <div class="comm-list">
                 <div><strong>王同学家长</strong><span>电话 · 12.01 · 作业完成情况</span><span class="badge amber">待回访</span></div>
@@ -1039,6 +1308,109 @@
       <div class="modal-foot"><button class="btn ghost" id="closeChartGuideBtn">先记录方案</button><button class="btn primary" id="closeChartGuideBtn2">关闭</button></div>
     </div>
   </div>
+
+  <div class="modal-overlay" id="seatPrintModal" aria-hidden="true">
+    <div class="modal seat-print-modal">
+      <div class="modal-head">
+        <div><p class="eyebrow">PRINT SEAT CHART</p><h2>打印座位表</h2></div>
+        <button class="icon-button" id="closeSeatPrint" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="theme-intro">按当前座位布局生成 A4 打印版，默认隐藏学号、成绩和评价，只保留讲台方向、座位与姓名。</p>
+        <div class="print-settings-grid">
+          <div class="print-setting-block">
+            <span class="field-label">纸张方向</span>
+            <div class="print-orientation" id="seatPrintOrientation" role="radiogroup" aria-label="纸张方向">
+              <button class="print-orientation-option" data-orientation="portrait" role="radio" aria-checked="false">
+                <span class="paper-icon portrait"></span>
+                <strong>纵向 A4</strong>
+                <small>210 × 297 mm</small>
+              </button>
+              <button class="print-orientation-option active" data-orientation="landscape" role="radio" aria-checked="true">
+                <span class="paper-icon landscape"></span>
+                <strong>横向 A4</strong>
+                <small>297 × 210 mm</small>
+              </button>
+            </div>
+          </div>
+          <div class="print-setting-block">
+            <span class="field-label">打印内容</span>
+            <label class="check-line"><input type="checkbox" id="seatPrintShowPodium" checked> 显示讲台方向</label>
+            <label class="check-line"><input type="checkbox" id="seatPrintShowName" checked> 显示学生姓名</label>
+            <label class="check-line"><input type="checkbox" id="seatPrintShowNo"> 显示学号</label>
+            <label class="check-line"><input type="checkbox" id="seatPrintShowRole"> 显示成绩 / 评价</label>
+          </div>
+        </div>
+        <div class="print-preview-wrap">
+          <div class="print-sheet-preview landscape" id="seatPrintPreview">
+            <div class="print-sheet-page">
+              <span class="print-sheet-podium">讲台</span>
+              <div class="print-sheet-grid" id="seatPrintGrid"></div>
+            </div>
+          </div>
+          <div class="print-preview-meta">
+            <strong id="seatPrintSummary">A4 横向 · 全部 46 人 · 单页打印</strong>
+            <small>当前班级 46 人；全部座位完整打印在一页，不再分页。投屏模式单独设置，不复用打印版。</small>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="closeSeatPrintBtn">取消</button>
+        <button class="btn primary" id="confirmSeatPrint">打印预览</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="seat-print-preview-overlay" id="seatPrintPreviewOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="座位表 A4 打印预览">
+    <div class="seat-print-preview-shell">
+      <header class="seat-print-preview-bar">
+        <div>
+          <p class="eyebrow">PRINT PREVIEW</p>
+          <h2>座位表打印预览</h2>
+          <p class="seat-print-preview-note" id="seatPrintPreviewNote">A4 横向 · 单页 · 全部 46 人</p>
+        </div>
+        <div class="seat-print-preview-actions">
+          <div class="preview-orientation-switch" id="seatPrintPreviewOrientation" role="radiogroup" aria-label="预览纸张方向">
+            <button data-preview-orientation="portrait" role="radio" aria-checked="false">纵向</button>
+            <button class="active" data-preview-orientation="landscape" role="radio" aria-checked="true">横向</button>
+          </div>
+          <button class="btn ghost" id="seatPrintPreviewBack">返回设置</button>
+          <button class="btn ghost" id="seatPrintPreviewClose">关闭</button>
+          <button class="btn primary" id="seatPrintPreviewPrint">打印</button>
+        </div>
+      </header>
+      <div class="seat-print-preview-canvas">
+        <div class="seat-print-pages" id="seatPrintPages"></div>
+      </div>
+      <footer class="seat-print-preview-footer">
+        <span>默认只保留讲台方向、座位与姓名。</span>
+        <span>全部座位固定在一页；实际打印时请在浏览器中选择 A4 和相同方向。</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="seat-projection-overlay" id="seatProjectionOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-label="座位表投屏">
+    <header class="seat-projection-head">
+      <div>
+        <p>SEATING · PROJECTION</p>
+        <h2>高一（3）班 · 座位表</h2>
+      </div>
+      <div class="seat-projection-actions">
+        <strong id="seatProjectionPageLabel">单页 · 46 人</strong>
+        <button class="projection-action" id="seatProjectionFullscreen">全屏</button>
+        <button class="projection-action primary" id="seatProjectionClose">退出投屏</button>
+      </div>
+    </header>
+    <main class="seat-projection-stage">
+      <div class="seat-projection-podium">讲 台</div>
+      <div class="seat-projection-grid" id="seatProjectionGrid"></div>
+    </main>
+    <footer class="seat-projection-foot">
+      <span id="seatProjectionMeta">全部 46 人 · 单页显示</span>
+      <span>大字号投屏模式 · 只显示姓名与座位 · 按 Esc 退出</span>
+    </footer>
+  </div>
+  <style id="seatPrintPageStyle">@page { size: A4 landscape; margin: 10mm; }</style>
 
   <script src="app.js"></script>
 </body>

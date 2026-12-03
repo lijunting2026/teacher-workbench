@@ -1,18 +1,34 @@
 const labels = {
   today: '今日工作台',
-  teaching: '教学工作',
+  teaching: '一周课表',
+  lesson: '备课中心',
+  term: '学期计划',
+  assignments: '作业中心',
+  exams: '考试与学情',
+  research: '教学教研',
+  resources: '资源库',
+  roster: '学生名册',
+  classwork: '班级工作',
   growth: '成长档案',
   activities: '教育活动',
   application: '申报中心',
-  classwork: '班级工作',
-  knowledge: '知识库与资源',
-  settings: '系统设置'
+  knowledge: '知识库',
+  settings: '设置'
+};
+
+const groupLabels = { teaching: '教学', class: '班级', growth: '成长' };
+const navLabels = { seating: '座位表', family: '家校沟通', dynamics: '学生动态', weekly: '班级周报' };
+const viewGroups = {
+  teaching: 'teaching', lesson: 'teaching', term: 'teaching', assignments: 'teaching',
+  exams: 'teaching', research: 'teaching', resources: 'teaching',
+  roster: 'class', classwork: 'class', growth: 'growth', activities: 'growth'
 };
 
 const appShell = document.querySelector('.app-shell');
 const sidebar = document.getElementById('appSidebar');
 const sidebarToggle = document.getElementById('sidebarToggle');
 const sidebarReveal = document.getElementById('sidebarReveal');
+const mobileMenuToggle = document.getElementById('mobileMenuToggle');
 const sidebarStorageKey = 'teacherWorkbenchSidebarCollapsed';
 
 function setSidebarCollapsed(collapsed, persist = true) {
@@ -22,7 +38,7 @@ function setSidebarCollapsed(collapsed, persist = true) {
     sidebar.setAttribute('aria-hidden', String(collapsed));
     sidebar.inert = collapsed;
   }
-  [sidebarToggle, sidebarReveal].forEach(button => {
+  [sidebarToggle, sidebarReveal, mobileMenuToggle].forEach(button => {
     if (!button) return;
     button.setAttribute('aria-expanded', String(!collapsed));
   });
@@ -49,6 +65,7 @@ mobileSidebarQuery.addEventListener('change', event => {
 });
 sidebarToggle?.addEventListener('click', () => setSidebarCollapsed(true));
 sidebarReveal?.addEventListener('click', () => setSidebarCollapsed(false));
+mobileMenuToggle?.addEventListener('click', () => setSidebarCollapsed(false));
 
 const sectionNames = {
   cover: '封面',
@@ -89,16 +106,53 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
-function switchView(view) {
-  document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + view));
-  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
-  document.getElementById('crumbText').textContent = labels[view] || '教师工作台';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (window.matchMedia('(max-width: 720px)').matches) setSidebarCollapsed(true);
+function ensureNavGroupOpen(group) {
+  const item = document.querySelector('.nav-group[data-group="' + group + '"]');
+  if (!item || item.classList.contains('open')) return;
+  item.classList.add('open');
+  item.querySelector('[data-group-toggle]')?.setAttribute('aria-expanded', 'true');
 }
 
-document.querySelectorAll('.nav-item').forEach(btn => {
-  btn.addEventListener('click', () => switchView(btn.dataset.view));
+function switchView(view, options = {}) {
+  const target = document.getElementById('view-' + view);
+  if (!target) return;
+  document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el === target));
+  const navId = options.navId || (view === 'teaching' ? 'timetable' : view);
+  document.querySelectorAll('.nav-item, .nav-child').forEach(el => el.classList.toggle('active', el.dataset.navId === navId));
+  const group = viewGroups[view];
+  if (group) ensureNavGroupOpen(group);
+  const pageLabel = navLabels[navId] || labels[view] || '教师工作台';
+  document.getElementById('crumbText').textContent = group ? groupLabels[group] + ' / ' + pageLabel : pageLabel;
+  window.scrollTo({ top: 0, behavior: options.instant ? 'auto' : 'smooth' });
+  if (options.scroll) {
+    setTimeout(() => document.getElementById(options.scroll)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  }
+  if (window.matchMedia('(max-width: 720px)').matches) setSidebarCollapsed(true);
+  try { history.replaceState(null, '', '#' + view + (navId !== view ? '@' + navId : '')); } catch (error) {}
+}
+
+document.querySelectorAll('.nav-child').forEach(btn => {
+  btn.addEventListener('click', event => {
+    event.stopPropagation();
+    switchView(btn.dataset.view, { navId: btn.dataset.navId, scroll: btn.dataset.scroll });
+  });
+});
+
+document.querySelectorAll('.nav-item:not(.nav-group-toggle)').forEach(btn => {
+  btn.addEventListener('click', () => switchView(btn.dataset.view, { navId: btn.dataset.navId }));
+});
+
+document.querySelectorAll('.nav-group-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (window.innerWidth <= 1000 && window.innerWidth > 720) {
+      switchView(btn.dataset.firstView, { navId: btn.dataset.firstView });
+      return;
+    }
+    const group = btn.closest('.nav-group');
+    const open = !group.classList.contains('open');
+    group.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  });
 });
 
 document.addEventListener('click', event => {
@@ -358,7 +412,7 @@ const timetablePeriods = [
   { label: '第 7 节', time: '16:00—16:40', type: 'regular' },
   { label: '晚修', time: '19:00—20:30', type: 'evening-study' }
 ];
-const timetableWeekdays = ['周一', '周二', '周三', '周四', '周五'];
+const timetableWeekdays = ['周一', '周二', '周三', '周四', '周五', '周日'];
 const timetableClasses = [
   { name: '高一（1）班', short: '高一1班', room: '301' },
   { name: '高一（2）班', short: '高一2班', room: '302' },
@@ -381,19 +435,20 @@ const timetableSubjectTeachers = {
 };
 const timetableChineseAlternates = ['黄老师', '许老师', '何老师', '刘老师'];
 const timetableToday = new Date(PROTOTYPE_TODAY + 'T00:00:00');
-const timetableTodayIndex = (timetableToday.getDay() + 6) % 7;
+const timetableWeekday = timetableToday.getDay();
+const timetableTodayIndex = timetableWeekday === 0 ? 5 : (timetableWeekday === 6 ? -1 : timetableWeekday - 1);
 const timetableBaseMonday = new Date(timetableToday);
-timetableBaseMonday.setDate(timetableBaseMonday.getDate() - timetableTodayIndex);
+timetableBaseMonday.setDate(timetableBaseMonday.getDate() - (timetableWeekday === 0 ? 6 : timetableWeekday - 1));
 
 const timetableRegularPeriods = timetablePeriods.filter(period => period.type === 'regular');
 
 function timetableSpecialTeacher(periodType, classIndex, dayIndex) {
   if (periodType === 'morning-test') {
-    if ((classIndex === 2 && (dayIndex === 0 || dayIndex === 4)) || (classIndex === 4 && dayIndex === 2)) return '林老师';
+    if ((classIndex === 2 && dayIndex === 0) || (classIndex === 4 && dayIndex === 2)) return '林老师';
     return '班主任';
   }
   if (periodType === 'evening-study') {
-    if ((classIndex === 2 && dayIndex === 1) || (classIndex === 4 && dayIndex === 3)) return '林老师';
+    if ((classIndex === 2 && dayIndex === 5) || (classIndex === 4 && dayIndex === 3)) return '林老师';
     return '值班教师';
   }
   return '';
@@ -404,6 +459,7 @@ timetableClasses.forEach((cls, classIndex) => {
   timetableWeekdays.forEach((day, dayIndex) => {
     const pattern = timetablePatterns[dayIndex];
     timetablePeriods.forEach((period, periodIndex) => {
+      if (dayIndex === 5 && period.type !== 'evening-study') return;
       const special = period.type !== 'regular';
       const regularIndex = timetableRegularPeriods.indexOf(period);
       const subject = special
@@ -477,19 +533,21 @@ function renderTimetableSummary() {
   if (timetableScope === 'personal') {
     const mine = timetableEntries.filter(entry => entry.teacher === '林老师');
     const mineRegular = mine.filter(entry => entry.periodType === 'regular');
-    const mineSpecial = mine.filter(entry => entry.periodType !== 'regular');
+    const mineEarly = mine.filter(entry => entry.periodType === 'morning-test');
+    const mineEvening = mine.filter(entry => entry.periodType === 'evening-study');
     const class3 = mineRegular.filter(entry => entry.classIndex === 2).length;
     const class5 = mineRegular.filter(entry => entry.classIndex === 4).length;
-    timetableSummary.innerHTML = '<span class="summary-pill"><i></i>本周 <strong>' + mineRegular.length + '</strong> 节</span><span class="summary-pill amber"><i></i>早测/晚修 <strong>' + mineSpecial.length + '</strong> 节</span><span class="summary-pill amber"><i></i>高一3班 <strong>' + class3 + '</strong> 节</span><span class="summary-pill amber"><i></i>高一5班 <strong>' + class5 + '</strong> 节</span>';
+    timetableSummary.innerHTML = '<span class="summary-pill"><i></i>常规 <strong>' + mineRegular.length + '</strong> 节</span><span class="summary-pill amber"><i></i>早测 <strong>' + mineEarly.length + '</strong> 次</span><span class="summary-pill amber"><i></i>晚修 <strong>' + mineEvening.length + '</strong> 次</span><span class="summary-pill"><i></i>高一3班 <strong>' + class3 + '</strong> 节 · 高一5班 <strong>' + class5 + '</strong> 节</span>';
     return;
   }
   if (timetableScope === 'class') {
     const cls = timetableClasses[timetableClassIndex];
     const classEntries = timetableEntries.filter(entry => entry.classIndex === timetableClassIndex);
     const classRegular = classEntries.filter(entry => entry.periodType === 'regular').length;
-    const classSpecial = classEntries.filter(entry => entry.periodType !== 'regular').length;
+    const classEarly = classEntries.filter(entry => entry.periodType === 'morning-test').length;
+    const classEvening = classEntries.filter(entry => entry.periodType === 'evening-study').length;
     const mine = classEntries.filter(entry => entry.teacher === '林老师').length;
-    timetableSummary.innerHTML = '<span class="summary-pill"><i></i>' + escapeHtml(cls.name) + ' · 本周 <strong>' + classRegular + '</strong> 节</span><span class="summary-pill amber"><i></i>早测/晚修 <strong>' + classSpecial + '</strong> 节</span><span class="summary-pill amber"><i></i>我的课 <strong>' + mine + '</strong> 节</span>';
+    timetableSummary.innerHTML = '<span class="summary-pill"><i></i>' + escapeHtml(cls.name) + ' · 常规 <strong>' + classRegular + '</strong> 节</span><span class="summary-pill amber"><i></i>早测 <strong>' + classEarly + '</strong> 次</span><span class="summary-pill amber"><i></i>晚修 <strong>' + classEvening + '</strong> 次</span><span class="summary-pill"><i></i>我的课 <strong>' + mine + '</strong> 节</span>';
     return;
   }
   const dayName = timetableWeekdays[timetableGradeDay];
@@ -535,7 +593,7 @@ function renderTimetable() {
   html += '<div class="tt-corner">节次</div>';
   timetableWeekdays.forEach((day, dayIndex) => {
     const isToday = currentWeek && dayIndex === timetableTodayIndex;
-    html += '<div class="tt-day' + (isToday ? ' today' : '') + '"><strong>' + day + '</strong><span>' + (isToday ? '今天' : '') + '</span></div>';
+    html += '<div class="tt-day' + (isToday ? ' today' : '') + (dayIndex === 5 ? ' sunday' : '') + '"><strong>' + day + '</strong><span>' + (dayIndex === 5 ? '晚修' : (isToday ? '今天' : '')) + '</span></div>';
   });
   timetablePeriods.forEach((period, periodIndex) => {
     html += '<div class="tt-period' + (period.type !== 'regular' ? ' special' : '') + '"><strong>' + period.label + '</strong><span>' + period.time + '</span></div>';
@@ -585,6 +643,17 @@ document.getElementById('timetableNext')?.addEventListener('click', () => {
   renderTimetable();
 });
 
+const previewParams = new URLSearchParams(location.search);
+if (['personal', 'class', 'grade'].includes(previewParams.get('scope'))) timetableScope = previewParams.get('scope');
+if (previewParams.get('class') !== null) {
+  const previewClass = Number(previewParams.get('class'));
+  if (Number.isInteger(previewClass) && previewClass >= 0 && previewClass < timetableClasses.length) timetableClassIndex = previewClass;
+}
+timetableScopes?.querySelectorAll('[data-timetable-scope]').forEach(item => {
+  const active = item.dataset.timetableScope === timetableScope;
+  item.classList.toggle('active', active);
+  item.setAttribute('aria-selected', String(active));
+});
 renderTimetable();
 
 let calendarCursor = { year: 2026, month: 11 };
@@ -1027,25 +1096,22 @@ function cuteAvatarSvg(gender, variant, isTeacher = false) {
 const teacherAvatar = document.getElementById('teacherAvatar');
 if (teacherAvatar) teacherAvatar.innerHTML = cuteAvatarSvg('girl', 1, true);
 
-const SEATS_PER_PAGE = 24;
-let seatPage = 0;
+const SEATS_PER_VIEW = 48;
 let draggedStudentId = null;
 let dragJustHappened = false;
 let seatDirty = false;
 const seatGrid = document.getElementById('seatGrid');
 
 function seatLabel(seat) {
-  return '第 ' + (Math.floor(seat / 6) + 1) + ' 排 · ' + pad((seat % 6) + 1) + ' 座';
+  return '第 ' + (Math.floor(seat / 8) + 1) + ' 排 · ' + pad((seat % 8) + 1) + ' 座';
 }
 
 function renderSeatGrid() {
   if (!seatGrid) return;
-  const start = seatPage * SEATS_PER_PAGE;
-  const pageStudents = new Map(students.filter(student => student.seat >= start && student.seat < start + SEATS_PER_PAGE).map(student => [student.seat - start, student]));
+  const seatStudents = new Map(students.filter(student => student.seat >= 0 && student.seat < SEATS_PER_VIEW).map(student => [student.seat, student]));
   let html = '';
-  for (let position = 0; position < SEATS_PER_PAGE; position += 1) {
-    const absoluteSeat = start + position;
-    const student = pageStudents.get(position);
+  for (let absoluteSeat = 0; absoluteSeat < SEATS_PER_VIEW; absoluteSeat += 1) {
+    const student = seatStudents.get(absoluteSeat);
     if (student) {
       html += '<button class="seat-tile ' + student.gender + '" draggable="true" data-student-id="' + student.id + '" data-seat="' + absoluteSeat + '" title="点击查看档案，拖动调换座位">' +
         '<span class="seat-number">' + pad(absoluteSeat + 1) + '</span>' +
@@ -1057,8 +1123,8 @@ function renderSeatGrid() {
     }
   }
   seatGrid.innerHTML = html;
-  document.getElementById('seatPageMeta').textContent = '第 ' + (seatPage + 1) + ' 页 / 共 2 页 · 46 人';
-  document.getElementById('seatPageLabel').textContent = (seatPage + 1) + ' / 2';
+  document.getElementById('seatPageMeta').textContent = '全部 ' + students.length + ' 人 · 单页显示';
+  document.getElementById('seatPageLabel').textContent = '8 列 × 6 排 · ' + SEATS_PER_VIEW + ' 座';
   document.getElementById('seatDirtyState').textContent = seatDirty ? '座位已调整，尚未保存' : '拖动头像即可调换';
 }
 
@@ -1112,14 +1178,6 @@ seatGrid?.addEventListener('click', event => {
   openStudentDrawer(Number(tile.dataset.studentId));
 });
 
-document.getElementById('prevSeatPage')?.addEventListener('click', () => {
-  seatPage = Math.max(0, seatPage - 1);
-  renderSeatGrid();
-});
-document.getElementById('nextSeatPage')?.addEventListener('click', () => {
-  seatPage = Math.min(1, seatPage + 1);
-  renderSeatGrid();
-});
 document.getElementById('saveSeatChart')?.addEventListener('click', () => {
   seatDirty = false;
   renderSeatGrid();
@@ -1212,6 +1270,187 @@ chartGuideModal?.addEventListener('click', event => {
   if (event.target === chartGuideModal) closeChartGuide();
 });
 
+const seatPrintModal = document.getElementById('seatPrintModal');
+const seatPrintOrientationGroup = document.getElementById('seatPrintOrientation');
+const seatPrintPreview = document.getElementById('seatPrintPreview');
+const seatPrintSummary = document.getElementById('seatPrintSummary');
+const seatPrintGrid = document.getElementById('seatPrintGrid');
+const seatPrintPreviewOverlay = document.getElementById('seatPrintPreviewOverlay');
+const seatPrintPreviewOrientation = document.getElementById('seatPrintPreviewOrientation');
+const seatPrintPreviewNote = document.getElementById('seatPrintPreviewNote');
+const seatPrintPages = document.getElementById('seatPrintPages');
+const seatPrintPageStyle = document.getElementById('seatPrintPageStyle');
+const seatPrintShowPodium = document.getElementById('seatPrintShowPodium');
+const seatPrintShowName = document.getElementById('seatPrintShowName');
+const seatPrintShowNo = document.getElementById('seatPrintShowNo');
+const seatPrintShowRole = document.getElementById('seatPrintShowRole');
+let seatPrintDirection = 'landscape';
+if (seatPrintGrid) seatPrintGrid.innerHTML = Array.from({ length: 48 }, () => '<i></i>').join('');
+
+function renderSeatPrint() {
+  seatPrintOrientationGroup?.querySelectorAll('[data-orientation]').forEach(button => {
+    const active = button.dataset.orientation === seatPrintDirection;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-checked', String(active));
+  });
+  seatPrintPreview?.classList.toggle('landscape', seatPrintDirection === 'landscape');
+  seatPrintPreviewOrientation?.querySelectorAll('[data-preview-orientation]').forEach(button => {
+    const active = button.dataset.previewOrientation === seatPrintDirection;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-checked', String(active));
+  });
+  if (seatPrintPageStyle) {
+    seatPrintPageStyle.textContent = '@page { size: A4 ' + seatPrintDirection + '; margin: 10mm; }';
+  }
+  if (seatPrintSummary) {
+    const total = typeof students !== 'undefined' ? students.length : 46;
+    seatPrintSummary.textContent = (seatPrintDirection === 'landscape' ? 'A4 横向' : 'A4 纵向') + ' · 全部 ' + total + ' 人 · 单页打印';
+  }
+  if (seatPrintPreviewNote) {
+    const total = typeof students !== 'undefined' ? students.length : 46;
+    seatPrintPreviewNote.textContent = (seatPrintDirection === 'landscape' ? 'A4 横向' : 'A4 纵向') + ' · 单页 · 全部 ' + total + ' 人';
+  }
+  if (seatPrintPreviewOverlay?.classList.contains('open')) renderSeatPrintPages();
+}
+
+function renderSeatPrintPages() {
+  if (!seatPrintPages || typeof students === 'undefined') return;
+  const pageSize = 48;
+  const pageCount = 1;
+  const showPodium = !seatPrintShowPodium || seatPrintShowPodium.checked;
+  const showName = !seatPrintShowName || seatPrintShowName.checked;
+  const showNo = Boolean(seatPrintShowNo?.checked);
+  const showRole = Boolean(seatPrintShowRole?.checked);
+  const orientationLabel = seatPrintDirection === 'landscape' ? '横向' : '纵向';
+  const today = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+  seatPrintPages.innerHTML = Array.from({ length: pageCount }, (_, pageIndex) => {
+    const start = pageIndex * pageSize;
+    const seatMap = new Map(students.filter(student => student.seat >= start && student.seat < start + pageSize).map(student => [student.seat - start, student]));
+    const cells = Array.from({ length: pageSize }, (_, position) => {
+      const absoluteSeat = start + position;
+      const student = seatMap.get(position);
+      if (!student) {
+        return '<div class="a4-seat empty"><span class="a4-seat-no">' + pad(absoluteSeat + 1) + '</span><span class="a4-seat-empty">空座</span></div>';
+      }
+      const name = showName ? '<strong>' + escapeHtml(student.name) + '</strong>' : '<strong>学生 ' + pad(absoluteSeat + 1) + '</strong>';
+      const detail = showNo ? '<small>' + escapeHtml(student.no) + '</small>' : (showRole ? '<small>' + escapeHtml(student.role || (student.gender === 'girl' ? '女生' : '男生')) + '</small>' : '');
+      return '<div class="a4-seat ' + student.gender + '"><span class="a4-seat-no">' + pad(absoluteSeat + 1) + '</span>' + name + detail + '</div>';
+    }).join('');
+    return '<article class="a4-sheet ' + seatPrintDirection + '">' +
+      '<header class="a4-sheet-head"><div><p>教师工作台 · 班级座位表</p><h3>高一（3）班</h3></div><div class="a4-sheet-meta"><span>' + orientationLabel + ' A4</span><span>' + today + '</span></div></header>' +
+      (showPodium ? '<div class="a4-podium"><span>讲 台</span></div>' : '') +
+      '<div class="a4-seat-grid">' + cells + '</div>' +
+      '<footer class="a4-sheet-foot"><span>全部 ' + students.length + ' 人 · 单页座位表</span><span>仅用于本班座位管理</span></footer>' +
+      '</article>';
+  }).join('');
+}
+
+function openSeatPrint() {
+  renderSeatPrint();
+  seatPrintModal?.classList.add('open');
+  seatPrintModal?.setAttribute('aria-hidden', 'false');
+}
+
+function closeSeatPrint() {
+  seatPrintModal?.classList.remove('open');
+  seatPrintModal?.setAttribute('aria-hidden', 'true');
+}
+
+function openSeatPrintPreview() {
+  closeSeatPrint();
+  renderSeatPrint();
+  renderSeatPrintPages();
+  seatPrintPreviewOverlay?.classList.add('open');
+  seatPrintPreviewOverlay?.setAttribute('aria-hidden', 'false');
+}
+
+function closeSeatPrintPreview() {
+  seatPrintPreviewOverlay?.classList.remove('open');
+  seatPrintPreviewOverlay?.setAttribute('aria-hidden', 'true');
+}
+
+document.getElementById('openSeatPrint')?.addEventListener('click', openSeatPrint);
+document.getElementById('closeSeatPrint')?.addEventListener('click', closeSeatPrint);
+document.getElementById('closeSeatPrintBtn')?.addEventListener('click', closeSeatPrint);
+seatPrintOrientationGroup?.addEventListener('click', event => {
+  const button = event.target.closest('[data-orientation]');
+  if (!button) return;
+  seatPrintDirection = button.dataset.orientation;
+  renderSeatPrint();
+});
+document.getElementById('confirmSeatPrint')?.addEventListener('click', () => {
+  openSeatPrintPreview();
+});
+seatPrintModal?.addEventListener('click', event => {
+  if (event.target === seatPrintModal) closeSeatPrint();
+});
+seatPrintPreviewOrientation?.addEventListener('click', event => {
+  const button = event.target.closest('[data-preview-orientation]');
+  if (!button) return;
+  seatPrintDirection = button.dataset.previewOrientation === 'portrait' ? 'portrait' : 'landscape';
+  renderSeatPrint();
+});
+document.querySelectorAll('#seatPrintModal input[type="checkbox"]').forEach(input => {
+  input.addEventListener('change', renderSeatPrintPages);
+});
+document.getElementById('seatPrintPreviewBack')?.addEventListener('click', () => {
+  closeSeatPrintPreview();
+  openSeatPrint();
+});
+document.getElementById('seatPrintPreviewClose')?.addEventListener('click', closeSeatPrintPreview);
+document.getElementById('seatPrintPreviewPrint')?.addEventListener('click', () => {
+  renderSeatPrintPages();
+  setTimeout(() => window.print(), 60);
+});
+seatPrintPreviewOverlay?.addEventListener('click', event => {
+  if (event.target === seatPrintPreviewOverlay) closeSeatPrintPreview();
+});
+
+const seatProjectionOverlay = document.getElementById('seatProjectionOverlay');
+const seatProjectionGrid = document.getElementById('seatProjectionGrid');
+const seatProjectionPageLabel = document.getElementById('seatProjectionPageLabel');
+const seatProjectionMeta = document.getElementById('seatProjectionMeta');
+
+function renderSeatProjection() {
+  if (!seatProjectionGrid || typeof students === 'undefined') return;
+  const seatCapacity = 48;
+  const seatMap = new Map(students.filter(student => student.seat >= 0 && student.seat < seatCapacity).map(student => [student.seat, student]));
+  seatProjectionGrid.innerHTML = Array.from({ length: seatCapacity }, (_, absoluteSeat) => {
+    const student = seatMap.get(absoluteSeat);
+    if (!student) return '<div class="projection-seat empty"><span class="projection-seat-no">' + pad(absoluteSeat + 1) + '</span><strong>空座</strong></div>';
+    return '<div class="projection-seat ' + student.gender + '"><span class="projection-seat-no">' + pad(absoluteSeat + 1) + '</span><strong>' + escapeHtml(student.name) + '</strong><small>第 ' + (Math.floor(absoluteSeat / 8) + 1) + ' 排 · ' + pad((absoluteSeat % 8) + 1) + ' 座</small></div>';
+  }).join('');
+  if (seatProjectionPageLabel) seatProjectionPageLabel.textContent = '单页 · ' + students.length + ' 人';
+  if (seatProjectionMeta) seatProjectionMeta.textContent = '全部 ' + students.length + ' 人 · 单页显示';
+}
+
+function openSeatProjection() {
+  renderSeatProjection();
+  seatProjectionOverlay?.classList.add('open');
+  seatProjectionOverlay?.setAttribute('aria-hidden', 'false');
+}
+
+function closeSeatProjection() {
+  seatProjectionOverlay?.classList.remove('open');
+  seatProjectionOverlay?.setAttribute('aria-hidden', 'true');
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+}
+
+document.getElementById('openSeatProjection')?.addEventListener('click', openSeatProjection);
+document.getElementById('seatProjectionClose')?.addEventListener('click', closeSeatProjection);
+document.getElementById('seatProjectionFullscreen')?.addEventListener('click', () => {
+  if (!document.fullscreenElement) seatProjectionOverlay?.requestFullscreen?.().catch(() => showToast('演示：浏览器未允许全屏，请按 F11'));
+  else document.exitFullscreen?.().catch(() => {});
+});
+document.addEventListener('keydown', event => {
+  const projectionOpen = seatProjectionOverlay?.classList.contains('open');
+  if (event.key === 'Escape') {
+    if (projectionOpen) closeSeatProjection();
+    else if (seatPrintPreviewOverlay?.classList.contains('open')) closeSeatPrintPreview();
+  }
+});
+
 const themeModal = document.getElementById('themeModal');
 let appearance = { theme: 'youth', mode: 'light' };
 try {
@@ -1282,3 +1521,50 @@ document.addEventListener('keydown', event => {
     closeThemeModal();
   }
 });
+
+/* 学生名册从课表页移入独立视图，保留原有交互与名单数据 */
+const rosterMount = document.getElementById('rosterMount');
+const teachingLayout = document.querySelector('#view-teaching .teaching-layout');
+if (rosterMount && teachingLayout) rosterMount.appendChild(teachingLayout);
+
+/* 全局班级选择器：课表、座位表、点名等页面共用同一班级上下文 */
+const globalClass = document.getElementById('globalClass');
+function applyGlobalClass() {
+  if (!globalClass) return;
+  const classIndex = globalClass.value === '5' ? 4 : 2;
+  const className = globalClass.value === '5' ? '高一（5）班' : '高一（3）班';
+  document.querySelector('.class-card[data-class-name="' + className + '"]')?.click();
+  const seatTitle = document.querySelector('.seat-chart-head h2');
+  if (seatTitle) seatTitle.textContent = className + ' · 班级座位表';
+  timetableClassIndex = classIndex;
+  if (timetableScope === 'class') renderTimetable();
+  showToast('已切换到 ' + className);
+}
+globalClass?.addEventListener('change', applyGlobalClass);
+
+/* 初始视图：支持 #view 与 ?view=...&scope=class 便于预览与分享 */
+function applyLocationRoute() {
+  const hash = decodeURIComponent(location.hash.replace(/^#/, ''));
+  const params = new URLSearchParams(location.search);
+  const hashView = hash.split('@')[0];
+  const view = params.get('view') || hashView;
+  if (!view || !document.getElementById('view-' + view)) return;
+  const navId = params.get('navId') || (hash.includes('@') ? hash.split('@')[1] : (view === 'teaching' ? 'timetable' : view));
+  switchView(view, { navId, instant: true });
+  if (view === 'classwork' && params.get('print') === '1') {
+    const printOrientation = params.get('printOrientation');
+    if (printOrientation === 'portrait' || printOrientation === 'landscape') seatPrintDirection = printOrientation;
+    setTimeout(() => {
+      if (params.get('printMode') === 'preview') openSeatPrintPreview();
+      else openSeatPrint();
+    }, 80);
+  }
+  if (view === 'classwork' && params.get('projection') === '1') {
+    setTimeout(openSeatProjection, 80);
+  }
+}
+applyLocationRoute();
+
+if (new URLSearchParams(location.search).get('static') === '1') {
+  document.documentElement.classList.add('static-preview');
+}
