@@ -781,6 +781,11 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .timetable-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .legend-swatch { width: 9px; height: 9px; border: 1px solid var(--line); border-radius: 3px; background: var(--card); }
 .legend-swatch.mine { border-color: var(--teal); background: var(--teal-3); }
+.legend-swatch.special { border-color: var(--amber); background: var(--amber-2); }
+.tt-period.special { border: 1px dashed var(--amber); background: transparent; }
+.tt-period.special strong { color: var(--amber); }
+.tt-cell.special { border-style: dashed; border-color: var(--amber); }
+.tt-course.special strong { color: var(--amber); }
 
 .roster-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .student-table { border-top: 1px solid var(--line-soft); }

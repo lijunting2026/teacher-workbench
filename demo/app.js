@@ -348,13 +348,15 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
 }[char]));
 
 const timetablePeriods = [
-  { label: '第 1 节', time: '08:00—08:40' },
-  { label: '第 2 节', time: '08:50—09:30' },
-  { label: '第 3 节', time: '10:00—10:40' },
-  { label: '第 4 节', time: '10:50—11:30' },
-  { label: '第 5 节', time: '14:20—15:00' },
-  { label: '第 6 节', time: '15:10—15:50' },
-  { label: '第 7 节', time: '16:00—16:40' }
+  { label: '早测', time: '07:10—07:50', type: 'morning-test' },
+  { label: '第 1 节', time: '08:00—08:40', type: 'regular' },
+  { label: '第 2 节', time: '08:50—09:30', type: 'regular' },
+  { label: '第 3 节', time: '10:00—10:40', type: 'regular' },
+  { label: '第 4 节', time: '10:50—11:30', type: 'regular' },
+  { label: '第 5 节', time: '14:20—15:00', type: 'regular' },
+  { label: '第 6 节', time: '15:10—15:50', type: 'regular' },
+  { label: '第 7 节', time: '16:00—16:40', type: 'regular' },
+  { label: '晚修', time: '19:00—20:30', type: 'evening-study' }
 ];
 const timetableWeekdays = ['周一', '周二', '周三', '周四', '周五'];
 const timetableClasses = [
@@ -383,20 +385,40 @@ const timetableTodayIndex = (timetableToday.getDay() + 6) % 7;
 const timetableBaseMonday = new Date(timetableToday);
 timetableBaseMonday.setDate(timetableBaseMonday.getDate() - timetableTodayIndex);
 
+const timetableRegularPeriods = timetablePeriods.filter(period => period.type === 'regular');
+
+function timetableSpecialTeacher(periodType, classIndex, dayIndex) {
+  if (periodType === 'morning-test') {
+    if ((classIndex === 2 && (dayIndex === 0 || dayIndex === 4)) || (classIndex === 4 && dayIndex === 2)) return '林老师';
+    return '班主任';
+  }
+  if (periodType === 'evening-study') {
+    if ((classIndex === 2 && dayIndex === 1) || (classIndex === 4 && dayIndex === 3)) return '林老师';
+    return '值班教师';
+  }
+  return '';
+}
+
 const timetableEntries = [];
 timetableClasses.forEach((cls, classIndex) => {
   timetableWeekdays.forEach((day, dayIndex) => {
     const pattern = timetablePatterns[dayIndex];
     timetablePeriods.forEach((period, periodIndex) => {
-      const subject = pattern[(periodIndex + classIndex * 2) % pattern.length];
-      const teacher = subject === '自习'
-        ? ''
-        : subject === '语文'
-          ? ((classIndex === 2 || classIndex === 4) ? '林老师' : timetableChineseAlternates[classIndex % timetableChineseAlternates.length])
-          : (timetableSubjectTeachers[subject] || '任课教师');
+      const special = period.type !== 'regular';
+      const regularIndex = timetableRegularPeriods.indexOf(period);
+      const subject = special
+        ? (period.type === 'morning-test' ? '早测' : '晚修')
+        : pattern[(regularIndex + classIndex * 2) % pattern.length];
+      const teacher = special
+        ? timetableSpecialTeacher(period.type, classIndex, dayIndex)
+        : subject === '自习'
+          ? ''
+          : subject === '语文'
+            ? ((classIndex === 2 || classIndex === 4) ? '林老师' : timetableChineseAlternates[classIndex % timetableChineseAlternates.length])
+            : (timetableSubjectTeachers[subject] || '任课教师');
       timetableEntries.push({
         classIndex, className: cls.name, classShort: cls.short, room: cls.room,
-        dayIndex, periodIndex, subject, teacher
+        dayIndex, periodIndex, periodType: period.type, subject, teacher
       });
     });
   });
@@ -435,7 +457,8 @@ function timetableCourse(entry, context) {
   const teacher = entry.teacher || '自主学习';
   const meta = context === 'personal' ? entry.classShort : teacher;
   const extra = context === 'class' ? entry.room : (context === 'personal' ? entry.room : '');
-  return '<div class="tt-course"><strong>' + escapeHtml(entry.subject) + '</strong><span>' + escapeHtml(meta) + '</span>' + (extra ? '<small>' + escapeHtml(extra) + '</small>' : '') + (own && context !== 'personal' ? '<small>我的课</small>' : '') + '</div>';
+  const special = entry.periodType && entry.periodType !== 'regular';
+  return '<div class="tt-course' + (special ? ' special' : '') + '"><strong>' + escapeHtml(entry.subject) + '</strong><span>' + escapeHtml(meta) + '</span>' + (extra ? '<small>' + escapeHtml(extra) + '</small>' : '') + (own && context !== 'personal' ? '<small>我的课</small>' : '') + '</div>';
 }
 
 function renderTimetableTarget() {
@@ -453,21 +476,26 @@ function renderTimetableSummary() {
   if (!timetableSummary) return;
   if (timetableScope === 'personal') {
     const mine = timetableEntries.filter(entry => entry.teacher === '林老师');
-    const class3 = mine.filter(entry => entry.classIndex === 2).length;
-    const class5 = mine.filter(entry => entry.classIndex === 4).length;
-    timetableSummary.innerHTML = '<span class="summary-pill"><i></i>本周 <strong>' + mine.length + '</strong> 节</span><span class="summary-pill amber"><i></i>高一3班 <strong>' + class3 + '</strong> 节</span><span class="summary-pill amber"><i></i>高一5班 <strong>' + class5 + '</strong> 节</span>';
+    const mineRegular = mine.filter(entry => entry.periodType === 'regular');
+    const mineSpecial = mine.filter(entry => entry.periodType !== 'regular');
+    const class3 = mineRegular.filter(entry => entry.classIndex === 2).length;
+    const class5 = mineRegular.filter(entry => entry.classIndex === 4).length;
+    timetableSummary.innerHTML = '<span class="summary-pill"><i></i>本周 <strong>' + mineRegular.length + '</strong> 节</span><span class="summary-pill amber"><i></i>早测/晚修 <strong>' + mineSpecial.length + '</strong> 节</span><span class="summary-pill amber"><i></i>高一3班 <strong>' + class3 + '</strong> 节</span><span class="summary-pill amber"><i></i>高一5班 <strong>' + class5 + '</strong> 节</span>';
     return;
   }
   if (timetableScope === 'class') {
     const cls = timetableClasses[timetableClassIndex];
     const classEntries = timetableEntries.filter(entry => entry.classIndex === timetableClassIndex);
+    const classRegular = classEntries.filter(entry => entry.periodType === 'regular').length;
+    const classSpecial = classEntries.filter(entry => entry.periodType !== 'regular').length;
     const mine = classEntries.filter(entry => entry.teacher === '林老师').length;
-    timetableSummary.innerHTML = '<span class="summary-pill"><i></i>' + escapeHtml(cls.name) + ' · 本周 <strong>' + classEntries.length + '</strong> 节</span><span class="summary-pill amber"><i></i>我的课 <strong>' + mine + '</strong> 节</span>';
+    timetableSummary.innerHTML = '<span class="summary-pill"><i></i>' + escapeHtml(cls.name) + ' · 本周 <strong>' + classRegular + '</strong> 节</span><span class="summary-pill amber"><i></i>早测/晚修 <strong>' + classSpecial + '</strong> 节</span><span class="summary-pill amber"><i></i>我的课 <strong>' + mine + '</strong> 节</span>';
     return;
   }
   const dayName = timetableWeekdays[timetableGradeDay];
-  const mine = timetableEntries.filter(entry => entry.dayIndex === timetableGradeDay && entry.teacher === '林老师').length;
-  timetableSummary.innerHTML = '<span class="summary-pill"><i></i>高一年级 · <strong>6</strong> 个班</span><span class="summary-pill amber"><i></i>' + dayName + '我的课 <strong>' + mine + '</strong> 节</span>';
+  const mine = timetableEntries.filter(entry => entry.dayIndex === timetableGradeDay && entry.teacher === '林老师');
+  const mineSpecial = mine.filter(entry => entry.periodType !== 'regular').length;
+  timetableSummary.innerHTML = '<span class="summary-pill"><i></i>高一年级 · <strong>6</strong> 个班</span><span class="summary-pill amber"><i></i>' + dayName + '我的课 <strong>' + mine.length + '</strong> 节</span><span class="summary-pill amber"><i></i>早测/晚修 <strong>' + mineSpecial + '</strong> 节</span>';
 }
 
 function renderTimetableDays() {
@@ -493,10 +521,11 @@ function renderTimetable() {
       html += '<div class="tt-day"><strong>' + escapeHtml(cls.short) + '</strong><span>' + escapeHtml(cls.room) + '</span></div>';
     });
     timetablePeriods.forEach((period, periodIndex) => {
-      html += '<div class="tt-period"><strong>' + period.label + '</strong><span>' + period.time + '</span></div>';
+      html += '<div class="tt-period' + (period.type !== 'regular' ? ' special' : '') + '"><strong>' + period.label + '</strong><span>' + period.time + '</span></div>';
       timetableClasses.forEach((cls, classIndex) => {
         const entry = timetableEntries.find(item => item.classIndex === classIndex && item.dayIndex === timetableGradeDay && item.periodIndex === periodIndex);
-        html += '<div class="tt-cell' + (entry?.teacher === '林老师' ? ' mine' : '') + '">' + timetableCourse(entry, 'grade') + '</div>';
+        const special = entry?.periodType && entry.periodType !== 'regular';
+        html += '<div class="tt-cell' + (entry?.teacher === '林老师' ? ' mine' : '') + (special ? ' special' : '') + '">' + timetableCourse(entry, 'grade') + '</div>';
       });
     });
     timetableGrid.innerHTML = html;
@@ -509,12 +538,13 @@ function renderTimetable() {
     html += '<div class="tt-day' + (isToday ? ' today' : '') + '"><strong>' + day + '</strong><span>' + (isToday ? '今天' : '') + '</span></div>';
   });
   timetablePeriods.forEach((period, periodIndex) => {
-    html += '<div class="tt-period"><strong>' + period.label + '</strong><span>' + period.time + '</span></div>';
+    html += '<div class="tt-period' + (period.type !== 'regular' ? ' special' : '') + '"><strong>' + period.label + '</strong><span>' + period.time + '</span></div>';
     timetableWeekdays.forEach((day, dayIndex) => {
       const entries = timetableEntries.filter(entry => entry.dayIndex === dayIndex && entry.periodIndex === periodIndex && (timetableScope === 'personal' ? entry.teacher === '林老师' : entry.classIndex === timetableClassIndex));
       const entry = entries[0];
       const mine = entry?.teacher === '林老师';
-      html += '<div class="tt-cell' + (mine ? ' mine' : '') + (currentWeek && dayIndex === timetableTodayIndex ? ' today' : '') + '">' + timetableCourse(entry, timetableScope) + '</div>';
+      const special = entry?.periodType && entry.periodType !== 'regular';
+      html += '<div class="tt-cell' + (mine ? ' mine' : '') + (special ? ' special' : '') + (currentWeek && dayIndex === timetableTodayIndex ? ' today' : '') + '">' + timetableCourse(entry, timetableScope) + '</div>';
     });
   });
   timetableGrid.innerHTML = html;
