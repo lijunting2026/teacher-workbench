@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>教师工作台 · 桌面主页</title>
+  <link rel="stylesheet" href="desk.css">
+</head>
+<body data-style="real">
+  <div class="scene" id="scene">
+    <div class="stage" id="stage">
+      <div class="desk-plane" id="deskPlane">
+        <img class="bg on" data-w="sun" src="assets/real/bg-sun.webp" alt="">
+        <img class="bg" data-w="cloud" src="assets/real/bg-cloud.webp" alt="">
+        <img class="bg" data-w="rain" src="assets/real/bg-rain.webp" alt="">
+        <img class="bg" data-w="snow" src="assets/real/bg-snow.webp" alt="">
+        <img class="bg" data-w="night" src="assets/real/bg-night.webp" alt="">
+
+        <div class="el el-decor" data-key="deskmat" data-x="30.35714" data-y="63.80208" data-w="53.31101" data-z="10" style="left:30.35714%;top:63.80208%;width:53.31101%;z-index:10">
+          <img src="assets/real/deskmat.webp" alt="" draggable="false">
+        </div>
+
+        <button type="button" class="el" data-key="bookshelf" data-x="10.90030" data-y="51.43229" data-w="15.77381" data-z="11" style="left:10.90030%;top:51.43229%;width:15.77381%;z-index:11">
+          <img src="assets/real/bookshelf.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="bookstack" data-x="9.48661" data-y="69.98698" data-w="17.48512" data-z="12" style="left:9.48661%;top:69.98698%;width:17.48512%;z-index:12">
+          <img src="assets/real/bookstack.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="plant" data-x="18.60119" data-y="13.99740" data-w="22.09821" data-z="13" style="left:18.60119%;top:13.99740%;width:22.09821%;z-index:13">
+          <img src="assets/real/plant.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="lamp" data-x="0.37202" data-y="16.66667" data-w="17.29911" data-z="14" style="left:0.37202%;top:16.66667%;width:17.29911%;z-index:14">
+          <img src="assets/real/lamp.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="monitor" data-x="40.14137" data-y="17.31771" data-w="33.55655" data-z="15" style="left:40.14137%;top:17.31771%;width:33.55655%;z-index:15">
+          <img src="assets/real/monitor.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="penholder" data-x="88.72768" data-y="50.58594" data-w="6.69643" data-z="16" style="left:88.72768%;top:50.58594%;width:6.69643%;z-index:16">
+          <img src="assets/real/penholder.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="calendar" data-x="69.19643" data-y="48.17708" data-w="14.88095" data-z="17" style="left:69.19643%;top:48.17708%;width:14.88095%;z-index:17">
+          <img src="assets/real/calendar.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="folder" data-x="84.37500" data-y="70.31250" data-w="15.62500" data-z="18" style="left:84.37500%;top:70.31250%;width:15.62500%;z-index:18">
+          <img src="assets/real/folder.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="notebook" data-x="39.62054" data-y="77.79948" data-w="24.92560" data-z="19" style="left:39.62054%;top:77.79948%;width:24.92560%;z-index:19">
+          <img src="assets/real/notebook.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="keyboard" data-x="40.14137" data-y="68.03385" data-w="33.55655" data-z="20" style="left:40.14137%;top:68.03385%;width:33.55655%;z-index:20">
+          <img src="assets/real/keyboard.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="tumbler" data-x="0.37202" data-y="70.31250" data-w="5.80357" data-z="21" style="left:0.37202%;top:70.31250%;width:5.80357%;z-index:21">
+          <img src="assets/real/tumbler.webp" alt="" draggable="false">
+        </button>
+        <button type="button" class="el" data-key="mouse" data-x="67.89435" data-y="87.10938" data-w="5.76637" data-z="22" style="left:67.89435%;top:87.10938%;width:5.76637%;z-index:22">
+          <img src="assets/real/mouse.webp" alt="" draggable="false">
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="hud-top">
+    <div class="brand-chip">
+      <span class="brand-seal" aria-hidden="true">师</span>
+      <div class="brand-copy">
+        <strong>教师工作台</strong>
+        <span>林老师的桌面主页</span>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <div class="style-switch" role="group" aria-label="桌面风格">
+        <button type="button" data-style-choice="real" class="active" aria-pressed="true">实物版</button>
+        <button type="button" data-style-choice="comic" aria-pressed="false">漫画版</button>
+      </div>
+      <button type="button" class="hud-btn" id="editToggle" aria-pressed="false"><span id="editToggleText">整理桌面</span></button>
+      <button type="button" class="hud-btn" id="guideToggle" aria-expanded="false" aria-controls="guidePanel">功能导览</button>
+      <a class="hud-btn primary" id="enterWorkbench" href="../index.html?view=today">进入工作台</a>
+    </div>
+  </header>
+
+  <aside class="guide-panel" id="guidePanel" aria-label="功能导览" hidden>
+    <div class="guide-head">
+      <div>
+        <strong>桌面物件导览</strong>
+        <span>点击任意一项，直接进入对应功能</span>
+      </div>
+      <button type="button" class="guide-close" id="guideClose" aria-label="关闭功能导览">×</button>
+    </div>
+    <div class="guide-list" id="guideList"></div>
+    <label class="guide-pref">
+      <input type="checkbox" id="showDeskPref" checked>
+      <span>
+        <strong>登录后先显示桌面主页</strong>
+        <small>取消勾选后，登录直接进入工作台首页</small>
+      </span>
+    </label>
+  </aside>
+
+  <div class="edit-bar" id="editBar" hidden>
+    <span class="edit-tip">整理模式：拖动移动 · 滚轮缩放 · 自动保存</span>
+    <div class="weather-switch" role="group" aria-label="演示天气">
+      <button type="button" data-weather-choice="auto" class="active">自动</button>
+      <button type="button" data-weather-choice="sun">晴</button>
+      <button type="button" data-weather-choice="cloud">多云</button>
+      <button type="button" data-weather-choice="rain">雨</button>
+      <button type="button" data-weather-choice="snow">雪</button>
+      <button type="button" data-weather-choice="night">夜</button>
+    </div>
+    <button type="button" class="edit-btn" id="resetLayout">恢复默认布局</button>
+    <button type="button" class="edit-btn primary" id="finishEdit">完成整理</button>
+  </div>
+
+  <div class="desk-hint" id="deskHint">点击桌面物件进入对应工作台 · 悬停查看功能</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="desk.js"></script>
+</body>
+</html>

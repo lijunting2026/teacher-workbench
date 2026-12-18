@@ -27,3 +27,5 @@ secrets/
 *.db-shm
 *.key
 *.pem
+/.tmp-*
+/.staging/

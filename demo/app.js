@@ -1562,9 +1562,25 @@ function applyLocationRoute() {
   if (view === 'classwork' && params.get('projection') === '1') {
     setTimeout(openSeatProjection, 80);
   }
+  if (params.get('focus') === 'search') {
+    setTimeout(() => document.querySelector('.global-search input')?.focus(), 120);
+  }
 }
 applyLocationRoute();
 
 if (new URLSearchParams(location.search).get('static') === '1') {
   document.documentElement.classList.add('static-preview');
 }
+
+/* 氛围视频：静音循环，页面隐藏或系统要求减少动效时暂停。 */
+const ambientVideos = [...document.querySelectorAll('video[data-ambient]')];
+const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+function syncAmbientVideoPlayback() {
+  ambientVideos.forEach(video => {
+    if (document.hidden || reducedMotionQuery.matches) video.pause();
+    else video.play().catch(() => {});
+  });
+}
+syncAmbientVideoPlayback();
+document.addEventListener('visibilitychange', syncAmbientVideoPlayback);
+reducedMotionQuery.addEventListener('change', syncAmbientVideoPlayback);

@@ -6,8 +6,9 @@
 ## 当前阶段
 
 - 阶段：框架设计与可交互原型
-- 原型：`demo/index.html`
-- 原型状态：已按新信息架构调整为 7 个一级导航、15 个页面视图
+- 原型：登录页 `demo/login.html`；桌面可视化主页 `demo/desk/index.html`；工作台 `demo/index.html`
+- 原型状态：7 个一级工作台；登录后默认进入桌面可视化主页（可跳过），支持实物版/漫画版与整理桌面
+- 视觉状态：工作台视觉基线为「晨光精修」A 版，登录页与首页接入本地品牌视频；预览见 `demo/preview-2026-12-07/`
 - 设计文档：`docs/`
 - 样例：已收集班级课表、教师课表、学生名册/成绩表、职称评审条件
 - 竞品分析：已分析 cnxhy.top，采纳项见 `docs/11-竞品分析与采纳清单.md`
@@ -15,7 +16,10 @@
 - 独立项目目录：`D:\我的资料库\Documents\教师工作台`
 - 原目录 `D:\我的资料库\Documents\ChatGPT\教学辅助管理系统运维与功能升级\teacher-workbench` 仅作为迁移备份保留，不再继续开发
 
-> 在 Codex 桌面端使用「打开文件夹 / 添加项目」选择上述独立项目目录，即可把本项目加入项目列表。当前目录已初始化 Git（main 分支），GitHub 远程仓库待创建并推送。
+> 在 Codex 桌面端使用「打开文件夹 / 添加项目」选择上述独立项目目录，即可把本项目加入项目列表。当前目录已初始化 Git（main 分支），并推送到 GitHub 私有仓库 `lijunting2026/teacher-workbench`。
+
+- GitHub 仓库：<https://github.com/lijunting2026/teacher-workbench>（私有）
+- 克隆方式与手提电脑配置见 `docs/10-跨设备开发与代码同步.md`。
 
 ## 项目定位
 
@@ -45,6 +49,10 @@
 
 ## 快速预览原型
 
+- 登录页：`demo/login.html`
+- 桌面可视化主页：`demo/desk/index.html`（实物版默认，`?style=comic` 预览漫画版，`?weather=night` 预览夜景）
+- 工作台：`demo/index.html`
+
 直接打开：
 
 ```text
@@ -54,10 +62,10 @@ demo/index.html
 或在本目录启动静态服务：
 
 ```powershell
-python -m http.server 4173 --directory demo
+python -m http.server 8765 --bind 127.0.0.1 --directory demo
 ```
 
-然后访问 `http://127.0.0.1:4173`。
+然后访问 `http://127.0.0.1:8765/login.html` 或 `http://127.0.0.1:8765/desk/index.html`。
 
 ## 目录结构
 
@@ -77,11 +85,26 @@ python -m http.server 4173 --directory demo
 │  ├─ 08-课程表设计.md
 │  ├─ 09-样例文件分析.md
 │  ├─ 10-跨设备开发与代码同步.md
-│  └─ 11-竞品分析与采纳清单.md
+│  ├─ 11-竞品分析与采纳清单.md
+│  ├─ 13-贴心助手设计.md
+│  ├─ 14-功能基线-v1.md
+│  ├─ 15-AI开发团队协作规则.md
+│  └─ 16-v1任务板.md
 └─ demo/
    ├─ index.html
+   ├─ login.html
+   ├─ login.css
+   ├─ login.js
    ├─ styles.css
-   └─ app.js
+   ├─ app.js
+   ├─ desk/
+   │  ├─ index.html
+   │  ├─ desk.css
+   │  ├─ desk.js
+   │  └─ assets/（real 实物版、comic 漫画版）
+   └─ assets/
+      ├─ brand-ambient.mp4
+      └─ brand-ambient-poster.jpg
 ```
 
 ## 开发原则
@@ -95,28 +118,36 @@ python -m http.server 4173 --directory demo
 
 ## 原型截图
 
-![今日工作台](./demo/preview-2026-12-03/today.png)
+![登录页](./demo/preview-2026-12-07/login.png)
 
-![学生名册](./demo/preview-2026-12-03/roster.png)
+![全页视觉总览](./demo/preview-2026-12-07/contact.png)
 
-![个人一周课表](./demo/preview-2026-12-03/timetable-personal.png)
+![今日工作台](./demo/preview-2026-12-07/today.png)
 
-![班级一周课表](./demo/preview-2026-12-03/timetable-class.png)
+![移动端登录页](./demo/preview-2026-12-07/mobile-login.png)
 
-![年级课表](./demo/preview-2026-12-03/timetable-grade.png)
+![移动端今日工作台](./demo/preview-2026-12-07/mobile-today.png)
 
-![备课中心](./demo/preview-2026-12-03/lesson.png)
+![学生名册](./demo/preview-2026-12-07/roster.png)
 
-![考试与学情](./demo/preview-2026-12-03/exams.png)
+![个人一周课表](./demo/preview-2026-12-07/teaching.png)
 
-![班级座位表](./demo/preview-2026-12-03/classwork.png)
+![班级一周课表](./demo/preview-2026-12-07/timetable-class.png)
 
-![座位表 A4 横向打印预览](./demo/preview-2026-12-03/seat-print-preview-landscape.png)
+![年级课表](./demo/preview-2026-12-07/timetable-grade.png)
 
-![座位表 A4 纵向打印预览](./demo/preview-2026-12-03/seat-print-preview-portrait.png)
+![备课中心](./demo/preview-2026-12-07/lesson.png)
 
-![座位表课堂投屏](./demo/preview-2026-12-03/seat-projection.png)
+![考试与学情](./demo/preview-2026-12-07/exams.png)
 
-![材料包编排器](./demo/preview-2026-12-03/application.png)
+![班级座位表](./demo/preview-2026-12-07/classwork.png)
 
-![AI 设置](./demo/preview-2026-12-03/settings.png)
+![座位表 A4 横向打印预览](./demo/preview-2026-12-07/seat-print-preview-landscape.png)
+
+![座位表 A4 纵向打印预览](./demo/preview-2026-12-07/seat-print-preview-portrait.png)
+
+![座位表课堂投屏](./demo/preview-2026-12-07/seat-projection.png)
+
+![材料包编排器](./demo/preview-2026-12-07/application.png)
+
+![AI 设置](./demo/preview-2026-12-07/settings.png)

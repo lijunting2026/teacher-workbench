@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教师工作台 · 今日 / 桌面探索 B</title>
+<script>
+try {
+  if (localStorage.getItem('twb-view') === 'plain') document.documentElement.classList.add('plain');
+} catch (error) {}
+</script>
+<style>
+  :root {
+    --paper: #FFFDF8;
+    --paper-warm: #FCF7EA;
+    --paper-note: #FAF0D3;
+    --ink: #1E2A25;
+    --ink-2: #47544E;
+    --ink-3: #727D76;
+    --line: #DED5C2;
+    --line-soft: #EEE6D6;
+    --green: #2F5D50;
+    --green-deep: #23483D;
+    --green-soft: #E5EEE8;
+    --gold: #B0803A;
+    --gold-deep: #7A5922;
+    --gold-soft: #F3E5C8;
+    --danger: #A84E3B;
+    --topbar: #1D342C;
+    --felt: #20372F;
+    --felt-deep: #192D27;
+    --r: 6px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; }
+  html { background: #31231C; }
+  body {
+    overflow: hidden;
+    color: var(--ink);
+    background: #31231C;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button, input { font: inherit; }
+  button {
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+  button, input, a { -webkit-tap-highlight-color: transparent; }
+  :focus-visible {
+    outline: 2px solid #C89549;
+    outline-offset: 3px;
+  }
+  ::selection { color: #FFFDF8; background: var(--green); }
+
+  .num {
+    font-family: Bahnschrift, "DIN Alternate", "Microsoft YaHei UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .01em;
+  }
+
+  .app {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+    background-color: #33241D;
+    background-image:
+      linear-gradient(90deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 100%),
+      repeating-linear-gradient(91deg, rgba(255, 232, 199, .035) 0 1px, transparent 1px 12px),
+      radial-gradient(ellipse at 18% 18%, rgba(120, 78, 48, .46), transparent 42%),
+      linear-gradient(100deg, #3A2921 0%, #2F211B 56%, #39271F 100%);
+    background-size: 180px 100%, auto, auto, auto;
+  }
+
+  /* ---------- 左侧固定导航 ---------- */
+  .sidebar {
+    position: relative;
+    z-index: 5;
+    width: 216px;
+    flex: 0 0 216px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 12px 14px;
+    color: #F7F0E1;
+    background-color: rgba(37, 27, 23, .92);
+    background-image:
+      repeating-linear-gradient(92deg, rgba(255, 241, 218, .028) 0 1px, transparent 1px 9px),
+      linear-gradient(180deg, rgba(55, 39, 31, .75), rgba(28, 21, 18, .86));
+    border-right: 1px solid rgba(241, 224, 194, .12);
+    box-shadow: 8px 0 22px rgba(16, 11, 8, .16);
+    transition: width .2s ease, flex-basis .2s ease, padding .2s ease;
+  }
+  .brand {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px;
+  }
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    color: var(--green-deep);
+    background: #F1E5CA;
+    border: 1px solid rgba(255, 253, 248, .55);
+    box-shadow: inset 0 0 0 3px rgba(47, 93, 80, .1);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: .06em;
+  }
+  .brand-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+  .brand-text strong {
+    font-size: 16.5px;
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  .brand-text span {
+    margin-top: 2px;
+    color: rgba(246, 238, 221, .56);
+    font-size: 13.5px;
+    letter-spacing: .03em;
+    white-space: nowrap;
+  }
+
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 24px;
+  }
+  .nav-item {
+    position: relative;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    border-radius: 6px;
+    color: rgba(248, 241, 227, .72);
+    font-size: 16px;
+    text-align: left;
+    transition: background-color .16s ease, color .16s ease;
+  }
+  .nav-item svg {
+    flex: 0 0 20px;
+    opacity: .9;
+  }
+  .nav-item span { white-space: nowrap; }
+  .nav-item:hover {
+    color: #FFF9EC;
+    background: rgba(255, 249, 235, .075);
+  }
+  .nav-item.active {
+    color: var(--green-deep);
+    background: #F1E7D2;
+    font-weight: 700;
+    box-shadow: 0 1px 2px rgba(12, 8, 6, .22);
+  }
+  .nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--gold);
+  }
+  .nav-item.active svg { opacity: 1; }
+
+  .side-foot {
+    margin-top: auto;
+    padding: 12px 6px 0;
+    border-top: 1px solid rgba(241, 224, 194, .1);
+  }
+  .sync {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(245, 237, 220, .57);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .sync .dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: #91B79B;
+  }
+  .collapse {
+    width: 100%;
+    height: 34px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border-radius: 5px;
+    color: rgba(245, 237, 220, .63);
+    font-size: 14.5px;
+    text-align: left;
+    transition: background-color .16s ease, color .16s ease;
+  }
+  .collapse svg { flex: 0 0 17px; transition: rotate .2s ease; }
+  .collapse:hover {
+    color: #FFF9EC;
+    background: rgba(255, 249, 235, .07);
+  }
+
+  .app.rail .sidebar {
+    width: 76px;
+    flex-basis: 76px;
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  .app.rail .brand { justify-content: center; padding: 0; }
+  .app.rail .brand-text,
+  .app.rail .nav-item span,
+  .app.rail .sync span,
+  .app.rail .collapse span {
+    display: none;
+  }
+  .app.rail .nav-item {
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+  .app.rail .nav-item.active::before {
+    top: 12px;
+    bottom: 12px;
+  }
+  .app.rail .side-foot { padding-left: 0; padding-right: 0; }
+  .app.rail .sync { justify-content: center; }
+  .app.rail .collapse { justify-content: center; padding: 0; }
+  .app.rail .collapse svg { rotate: 180deg; }
+
+  /* ---------- 主区域与顶栏 ---------- */
+  .main {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .topbar {
+    height: 68px;
+    flex: 0 0 68px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 0 24px;
+    color: #F8F1E2;
+    background: linear-gradient(180deg, rgba(31, 53, 45, .99), rgba(24, 42, 35, .99));
+    border-bottom: 1px solid rgba(239, 225, 197, .13);
+    box-shadow: 0 1px 2px rgba(12, 8, 6, .16);
+  }
+  .crumbs {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(247, 240, 225, .58);
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .crumbs strong {
+    color: #FCF6E8;
+    font-size: 18px;
+    letter-spacing: .04em;
+  }
+  .crumbs .slash { color: rgba(247, 240, 225, .34); }
+  .crumbs .date {
+    margin-left: 8px;
+    padding-left: 14px;
+    border-left: 1px solid rgba(247, 240, 225, .19);
+    font-size: 15px;
+    letter-spacing: .015em;
+  }
+  .top-actions {
+    min-width: 0;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-pill {
+    height: 40px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 12px;
+    border: 1px solid #CDB57F;
+    border-radius: 20px;
+    color: var(--green-deep);
+    background: #F1E5CB;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color .16s ease, border-color .16s ease;
+  }
+  .status-pill:hover { background: #F8EED9; border-color: #D9C18D; }
+  .status-pill .dot {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: #3F7B61;
+    box-shadow: 0 0 0 3px rgba(63, 123, 97, .12);
+  }
+  .status-pill .sep { color: #8D7749; font-weight: 400; }
+
+  .search {
+    width: clamp(178px, 15vw, 238px);
+    height: 40px;
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 11px;
+    border: 1px solid rgba(125, 111, 86, .22);
+    border-radius: 5px;
+    color: #58635D;
+    background: rgba(255, 253, 248, .97);
+    font-size: 15.5px;
+    text-align: left;
+    transition: border-color .16s ease, background-color .16s ease;
+  }
+  .search:hover { border-color: #C4A467; background: #FFFDF8; }
+  .search svg { flex: 0 0 17px; color: #67746C; }
+  .search .search-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  kbd {
+    margin-left: auto;
+    padding: 1px 5px;
+    border: 1px solid #D9D0BE;
+    border-radius: 3px;
+    color: #828A84;
+    background: #F1EBDE;
+    font-family: Bahnschrift, "Segoe UI", sans-serif;
+    font-size: 11.5px;
+    line-height: 17px;
+    white-space: nowrap;
+  }
+  .view-toggle {
+    height: 40px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border: 1px solid rgba(246, 237, 219, .22);
+    border-radius: 5px;
+    color: #F5EDDC;
+    background: rgba(255, 255, 255, .035);
+    font-size: 15px;
+    white-space: nowrap;
+    transition: background-color .16s ease, border-color .16s ease;
+  }
+  .view-toggle:hover {
+    background: rgba(255, 255, 255, .075);
+    border-color: rgba(246, 237, 219, .38);
+  }
+  .switch {
+    position: relative;
+    width: 30px;
+    height: 18px;
+    flex: 0 0 30px;
+    border: 1px solid rgba(245, 237, 220, .38);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .24);
+    transition: background-color .16s ease, border-color .16s ease;
+  }
+  .switch i {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #F4ECD9;
+    transition: translate .16s ease, background-color .16s ease;
+  }
+  html.plain .view-toggle {
+    color: var(--ink-2);
+    background: #FFFDF8;
+    border-color: #D8CEBA;
+  }
+  html.plain .view-toggle:hover { background: #F7F1E3; }
+  html.plain .switch {
+    border-color: var(--green);
+    background: var(--green);
+  }
+  html.plain .switch i {
+    translate: 12px 0;
+    background: #FFFDF8;
+  }
+
+  .icon-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    color: rgba(248, 241, 227, .83);
+    transition: background-color .16s ease, color .16s ease;
+  }
+  .icon-btn:hover {
+    color: #FFFDF8;
+    background: rgba(255, 255, 255, .08);
+  }
+  .badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 17px;
+    height: 17px;
+    display: grid;
+    place-items: center;
+    padding: 0 4px;
+    border: 1px solid rgba(255, 253, 248, .28);
+    border-radius: 9px;
+    color: #FFFDF8;
+    background: #A9553D;
+    font-family: Bahnschrift, "Microsoft YaHei UI", sans-serif;
+    font-size: 10.5px;
+    line-height: 1;
+  }
+  .avatar {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #D7BE8D;
+    border-radius: 50%;
+    color: var(--green-deep);
+    background: #EBD9B4;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* ---------- 桌面垫与六张纸 ---------- */
+  .workspace {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin: 0 18px 18px;
+    padding: 18px 22px 20px;
+    border: 1px solid rgba(237, 224, 198, .09);
+    border-radius: 16px;
+    background-color: var(--felt);
+    background-image:
+      radial-gradient(circle at 14% 28%, rgba(255, 255, 255, .028) 0 1px, transparent 1.3px),
+      radial-gradient(circle at 71% 63%, rgba(0, 0, 0, .13) 0 1px, transparent 1.3px),
+      repeating-linear-gradient(118deg, rgba(255, 255, 255, .012) 0 1px, transparent 1px 5px),
+      radial-gradient(ellipse at 50% -10%, rgba(80, 119, 99, .23), transparent 58%),
+      linear-gradient(130deg, var(--felt), var(--felt-deep));
+    background-size: 9px 9px, 13px 13px, auto, auto, auto;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .025),
+      0 18px 34px rgba(13, 8, 6, .3);
+    overflow: hidden;
+  }
+
+  .pencil {
+    position: absolute;
+    left: 2px;
+    bottom: 62px;
+    z-index: 0;
+    width: 7px;
+    height: 186px;
+    border-radius: 2px;
+    background: linear-gradient(180deg,
+      #D9C08C 0 10%,
+      #B0803A 10% 17%,
+      #E4C98D 17% 82%,
+      #C9A86E 82% 92%,
+      #4B4035 92% 100%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .24);
+    opacity: .56;
+    rotate: 7deg;
+    pointer-events: none;
+  }
+  .pencil::after {
+    content: "";
+    position: absolute;
+    left: .5px;
+    bottom: -9px;
+    width: 0;
+    height: 0;
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+    border-top: 9px solid #E9D9B8;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .22));
+  }
+
+  .board {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: minmax(0, .98fr) minmax(0, 1.06fr) minmax(0, .96fr);
+    gap: 16px;
+  }
+
+  .card {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px 16px;
+    border: 1px solid rgba(126, 105, 72, .17);
+    border-radius: var(--r);
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(rgba(118, 98, 67, .032) .65px, transparent .9px),
+      linear-gradient(116deg, rgba(255, 255, 255, .42), rgba(176, 128, 58, .018));
+    background-size: 5px 5px, auto;
+    box-shadow:
+      0 1px 2px rgba(14, 10, 7, .18),
+      0 12px 26px rgba(14, 10, 7, .19);
+    rotate: var(--r);
+    translate: 0 0;
+    animation: place .34s cubic-bezier(.2, .7, .25, 1) backwards;
+    animation-delay: calc(var(--i) * 60ms);
+    transition: translate .16s ease, box-shadow .16s ease;
+  }
+  .card:hover {
+    translate: 0 -1px;
+    box-shadow:
+      0 2px 4px rgba(14, 10, 7, .18),
+      0 16px 30px rgba(14, 10, 7, .2);
+  }
+  @keyframes place {
+    from {
+      opacity: 0;
+      translate: 0 16px;
+      rotate: 0deg;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+      rotate: var(--r);
+    }
+  }
+
+  .span-7 { grid-column: span 7; }
+  .span-5 { grid-column: span 5; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 26px;
+  }
+  .card-head h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 19px;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  .card-kicker {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-size: 14.5px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .tag {
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+    border: 1px solid #DED5C3;
+    border-radius: 4px;
+    color: #68736C;
+    background: #F4EFE4;
+    font-size: 13.5px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .tag.gold {
+    color: var(--gold-deep);
+    background: var(--gold-soft);
+    border-color: #DCC28E;
+  }
+  .tag.green {
+    color: var(--green);
+    background: var(--green-soft);
+    border-color: #C6D9CD;
+  }
+  .tag.red {
+    color: #8B3E2E;
+    background: #F4E1DA;
+    border-color: #DFC0B6;
+  }
+  .tag.line {
+    color: #6E7A73;
+    background: transparent;
+    border-color: #D5CCBA;
+  }
+  .tag.plain { background: #FFFDF8; }
+
+  .card-foot {
+    margin-top: auto;
+    padding-top: 6px;
+    color: var(--ink-3);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  /* 下一节课：摊开的备课纸 */
+  .next {
+    background-color: #FFFDF8;
+    background-image:
+      linear-gradient(90deg, transparent 0 52px, rgba(176, 128, 58, .16) 52px 53px, transparent 53px),
+      radial-gradient(rgba(118, 98, 67, .03) .65px, transparent .9px);
+    background-size: auto, 5px 5px;
+  }
+  .paperclip {
+    position: absolute;
+    top: -15px;
+    left: 49%;
+    z-index: 3;
+    width: 22px;
+    height: 52px;
+    color: #9D793D;
+    opacity: .8;
+    rotate: 4deg;
+    pointer-events: none;
+  }
+  .next-time {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 1px;
+    color: var(--green-deep);
+    font-size: 44px;
+    line-height: 1.08;
+    letter-spacing: -.025em;
+  }
+  .next-time .dash {
+    color: #9A8870;
+    font-size: 24px;
+    letter-spacing: 0;
+  }
+  .next-time .end {
+    color: #66736C;
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .next-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 20px;
+    margin-top: 3px;
+    color: var(--ink-3);
+    font-size: 16px;
+  }
+  .next-meta b {
+    color: var(--ink-2);
+    font-weight: 700;
+  }
+  .next-topic {
+    display: flex;
+    align-items: baseline;
+    gap: 11px;
+    margin-top: 10px;
+    padding: 6px 11px 6px 9px;
+    border-left: 3px solid var(--green);
+    border-radius: 0 4px 4px 0;
+    background: rgba(47, 93, 80, .055);
+  }
+  .next-topic .label {
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    white-space: nowrap;
+  }
+  .next-topic p {
+    margin: 0;
+    color: var(--ink);
+    font-size: 19.5px;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+  .next-topic small {
+    color: var(--ink-3);
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .next-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn {
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 13px;
+    border: 1px solid #D7CEBC;
+    border-radius: 4px;
+    color: var(--ink-2);
+    background: #FFFDF8;
+    font-size: 15.5px;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background-color .16s ease, border-color .16s ease;
+  }
+  .btn:hover {
+    border-color: #C6A872;
+    background: #FAF4E7;
+  }
+  .btn.primary {
+    color: #FFFDF8;
+    border-color: var(--green);
+    background: var(--green);
+  }
+  .btn.primary:hover {
+    border-color: var(--green-deep);
+    background: var(--green-deep);
+  }
+
+  /* 天气便签 */
+  .weather {
+    background-color: #FAF0D3;
+    background-image:
+      linear-gradient(145deg, rgba(255, 255, 255, .3), transparent 50%),
+      radial-gradient(rgba(128, 102, 56, .038) .6px, transparent .9px);
+    background-size: auto, 5px 5px;
+    border-color: #D8C69B;
+  }
+  .tape {
+    position: absolute;
+    top: -9px;
+    left: 38%;
+    width: 78px;
+    height: 18px;
+    border-left: 1px dashed rgba(120, 99, 63, .22);
+    border-right: 1px dashed rgba(120, 99, 63, .22);
+    background: rgba(233, 221, 195, .8);
+    rotate: -2deg;
+    pointer-events: none;
+  }
+  .weather-top {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-top: 5px;
+  }
+  .w-icon {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+  }
+  .w-temp {
+    color: var(--ink);
+    font-size: 40px;
+    line-height: 1.05;
+    letter-spacing: -.02em;
+  }
+  .w-temp small {
+    color: var(--ink-2);
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .w-place {
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .w-place span { color: var(--ink-3); }
+  .w-forecast {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-size: 14.5px;
+    line-height: 1.55;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .w-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .w-grid div {
+    min-width: 0;
+    padding: 3px 6px;
+    border: 1px solid rgba(138, 108, 60, .17);
+    border-radius: 4px;
+    background: rgba(255, 253, 248, .38);
+    line-height: 1.35;
+  }
+  .w-grid span {
+    display: block;
+    color: var(--ink-3);
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .w-grid em {
+    display: block;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    font-style: normal;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .divider {
+    height: 1px;
+    margin: 7px 0 6px;
+    background: rgba(138, 108, 60, .19);
+  }
+  .health-line {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    color: var(--ink-2);
+    font-size: 15.5px;
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+  .health-line .k { color: var(--ink-3); }
+  .health-line b { font-weight: 700; }
+  .health-line .meta {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-size: 13.5px;
+  }
+  .bar {
+    height: 5px;
+    margin: 3px 0 3px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: rgba(122, 96, 51, .14);
+  }
+  .bar i {
+    display: block;
+    width: 68%;
+    height: 100%;
+    background: var(--gold);
+  }
+  .tip {
+    margin-top: 6px;
+    padding: 5px 9px;
+    border-radius: 4px;
+    color: #6E5123;
+    background: rgba(176, 128, 58, .13);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  /* 今日安排：课表夹 */
+  .schedule {
+    background-color: #FFFCF5;
+    border-top: 4px solid #C6A66C;
+  }
+  .timeline {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-top: 4px;
+    min-height: 0;
+  }
+  .tl-row {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    min-height: 30px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .tl-row:hover { background: rgba(176, 128, 58, .065); }
+  .tl-row .t {
+    color: var(--ink-3);
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .tl-row .what {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .tl-row .what b {
+    min-width: 0;
+    color: var(--ink);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tl-row .where {
+    color: var(--ink-3);
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+  .tl-row.is-next {
+    background: var(--green-soft);
+    box-shadow: inset 3px 0 0 var(--green);
+  }
+  .tl-row.is-next .t {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .now-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 20px;
+    color: var(--danger);
+    font-size: 13.5px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .now-line::before,
+  .now-line::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(168, 78, 59, .28);
+  }
+
+  /* 待办：勾选清单便签 */
+  .todo {
+    background-color: #FFFDF7;
+    border-color: #D8CEB9;
+  }
+  .todo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 5px;
+  }
+  .todo-item {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: start;
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 16px;
+    line-height: 1.45;
+    cursor: pointer;
+  }
+  .todo-item:hover { background: rgba(176, 128, 58, .065); }
+  .todo-item input {
+    appearance: none;
+    width: 17px;
+    height: 17px;
+    margin: 3px 0 0;
+    border: 1.5px solid #BDB39E;
+    border-radius: 3px;
+    background: #FFFDF8;
+    cursor: pointer;
+  }
+  .todo-item input:checked {
+    border-color: var(--green);
+    background: var(--green);
+  }
+  .todo-item input:checked::after {
+    content: "";
+    display: block;
+    width: 4px;
+    height: 8px;
+    margin: 1px auto 0;
+    border: solid #FFFDF8;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+  .todo-item .txt {
+    min-width: 0;
+    color: var(--ink-2);
+  }
+  .todo-item input:checked + .txt {
+    color: #8A948D;
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+  .todo-item .due {
+    color: var(--ink-3);
+    font-size: 13.5px;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .todo-item .due.soon { color: var(--danger); font-weight: 700; }
+  .todo-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 7px;
+  }
+  .todo-foot .btn {
+    height: 32px;
+    padding: 0 9px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--green);
+    font-size: 15px;
+  }
+  .todo-foot .btn:hover { background: var(--green-soft); border-color: transparent; }
+  .todo-foot .hint {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  /* 收集箱：收纳托盘 */
+  .inbox { background-color: #FFFDF8; }
+  .inbox-sub {
+    margin-left: 1px;
+    color: var(--ink-3);
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+  .inbox-input {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 8px;
+    padding: 0 11px;
+    border: 1px solid #D9D0BD;
+    border-radius: 4px;
+    background: #FAF6EB;
+  }
+  .inbox-input svg { flex: 0 0 18px; color: var(--green); }
+  .inbox-input input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    background: transparent;
+    font-size: 16px;
+  }
+  .inbox-input input::placeholder { color: #8C968F; }
+  .inbox-input .enter {
+    color: #929B95;
+    font-family: Bahnschrift, "Segoe UI", sans-serif;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .inbox-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .chip-btn {
+    height: 29px;
+    padding: 0 9px;
+    border: 1px solid #DCD3C0;
+    border-radius: 14px;
+    color: var(--ink-2);
+    background: #FFFDF8;
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+    transition: border-color .16s ease, background-color .16s ease;
+  }
+  .chip-btn:hover { border-color: #C5A66E; background: #FAF3E5; }
+  .recent {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+    min-height: 0;
+  }
+  .note-chip {
+    padding: 3px 8px;
+    border: 1px solid #E1D7C3;
+    border-radius: 4px;
+    color: #5A665F;
+    background: #F5EFE1;
+    font-size: 15.5px;
+    line-height: 1.45;
+  }
+
+  /* 本周简报：文件夹 */
+  .brief {
+    background-color: #FCF8EE;
+    border-left: 4px solid #C9AA70;
+  }
+  .brief h2 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .brief h2 svg { color: var(--gold-deep); }
+  .brief-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 7px 9px;
+    border: 1px dashed #D7C7A7;
+    border-radius: 4px;
+    color: #6B746E;
+    background: rgba(255, 253, 248, .58);
+    font-size: 15px;
+  }
+  .brief-state svg { flex: 0 0 18px; color: var(--gold); }
+  .brief-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 9px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .brief-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .brief-list b {
+    min-width: 24px;
+    color: var(--green-deep);
+    font-size: 20px;
+    line-height: 1.2;
+    font-weight: 700;
+    text-align: right;
+  }
+  .brief-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 7px;
+  }
+  .brief-foot .btn { height: 32px; padding: 0 10px; font-size: 15px; }
+  .brief-foot .hint {
+    margin-left: auto;
+    color: var(--ink-3);
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  /* 普通视图：去掉桌布与旋转 */
+  html.plain { background: #E9E3D7; }
+  html.plain body { background: #E9E3D7; }
+  html.plain .app {
+    background: #E9E3D7;
+    background-image: none;
+  }
+  html.plain .sidebar {
+    color: var(--ink);
+    background: #F8F4E9;
+    background-image: none;
+    border-right-color: #DCD3C0;
+    box-shadow: none;
+  }
+  html.plain .brand-mark {
+    color: #FFFDF8;
+    background: var(--green);
+    border-color: var(--green);
+    box-shadow: none;
+  }
+  html.plain .brand-text span { color: var(--ink-3); }
+  html.plain .nav-item { color: var(--ink-2); }
+  html.plain .nav-item:hover { color: var(--ink); background: #EEE7D7; }
+  html.plain .nav-item.active {
+    color: var(--green);
+    background: #E7F0E9;
+    box-shadow: inset 3px 0 0 var(--green);
+  }
+  html.plain .nav-item.active::before { display: none; }
+  html.plain .side-foot { border-top-color: #E3DAC8; }
+  html.plain .sync { color: var(--ink-3); }
+  html.plain .collapse { color: var(--ink-3); }
+  html.plain .collapse:hover { color: var(--ink); background: #EEE7D7; }
+  html.plain .topbar {
+    color: var(--ink);
+    background: #FBF7EC;
+    border-bottom-color: #DCD3C0;
+    box-shadow: 0 1px 2px rgba(40, 33, 24, .06);
+  }
+  html.plain .crumbs { color: var(--ink-3); }
+  html.plain .crumbs strong { color: var(--ink); }
+  html.plain .crumbs .slash { color: #A7AEA9; }
+  html.plain .crumbs .date { border-left-color: #DCD3C0; }
+  html.plain .icon-btn { color: var(--ink-2); }
+  html.plain .icon-btn:hover { color: var(--ink); background: #EFE8D9; }
+  html.plain .avatar { border-color: #CDBA95; background: #EFE1C4; }
+  html.plain .workspace {
+    background: #EEE9DE;
+    background-image: none;
+    border-color: #E0D8C8;
+    box-shadow: none;
+  }
+  html.plain .pencil { display: none; }
+  html.plain .card {
+    --r: 0deg;
+    border-color: #DED4C1;
+    box-shadow: 0 1px 2px rgba(40, 33, 24, .08);
+  }
+  html.plain .card:hover {
+    box-shadow:
+      0 1px 2px rgba(40, 33, 24, .08),
+      0 5px 12px rgba(40, 33, 24, .08);
+  }
+  html.plain .paperclip,
+  html.plain .tape { display: none; }
+  html.plain .weather {
+    background-color: #FFFDF8;
+    background-image: none;
+    border-color: #DED4C1;
+  }
+  html.plain .schedule { border-top-width: 1px; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    z-index: 90;
+    max-width: min(640px, 76vw);
+    padding: 9px 15px;
+    border: 1px solid rgba(226, 201, 156, .35);
+    border-radius: 5px;
+    color: #FFFDF8;
+    background: #1E2A25;
+    font-size: 15px;
+    line-height: 1.45;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 8px);
+    transition: opacity .16s ease, transform .16s ease;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (max-width: 1450px) {
+    .sidebar { width: 200px; flex-basis: 200px; }
+    .app.rail .sidebar { width: 74px; flex-basis: 74px; }
+    .topbar { padding: 0 16px; gap: 12px; }
+    .crumbs { font-size: 14.5px; }
+    .crumbs .date { font-size: 14.5px; margin-left: 5px; padding-left: 11px; }
+    .top-actions { gap: 6px; }
+    .search { width: clamp(168px, 14.5vw, 210px); }
+    .workspace { margin: 0 12px 12px; padding: 16px; }
+    .board { gap: 14px; }
+    .card { padding: 16px 16px 14px; }
+    .next-time { font-size: 42px; }
+    .next-topic p { font-size: 19px; }
+    .card-head h2 { font-size: 18.5px; }
+    .tl-row { grid-template-columns: 108px minmax(0, 1fr) auto; gap: 8px; }
+    .note-chip { font-size: 15px; }
+    .wide-extra { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+    .card { translate: 0 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">师</div>
+      <div class="brand-text">
+        <strong>教师工作台</strong>
+        <span>高二 · 数学</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="一级导航">
+      <button class="nav-item active" type="button" data-name="今日" title="今日">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/></svg>
+        <span>今日</span>
+      </button>
+      <button class="nav-item" type="button" data-name="教学" title="教学">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15.5H6.5A2.5 2.5 0 004 21V5.5z"/><path d="M8 7h8M8 11h6"/></svg>
+        <span>教学</span>
+      </button>
+      <button class="nav-item" type="button" data-name="班级" title="班级">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 010 5.8M18 14.4c1.8.9 3 2.6 3 4.6"/></svg>
+        <span>班级</span>
+      </button>
+      <button class="nav-item" type="button" data-name="成长" title="成长">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="M12 13c0-3.3 2.7-6 6-6 0 3.3-2.7 6-6 6z"/><path d="M12 11C12 8.2 9.8 6 7 6c0 2.8 2.2 5 5 5z"/></svg>
+        <span>成长</span>
+      </button>
+      <button class="nav-item" type="button" data-name="申报" title="申报">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/><path d="M8.5 13.5l2 2 4-4"/></svg>
+        <span>申报</span>
+      </button>
+      <button class="nav-item" type="button" data-name="知识库" title="知识库">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3H10v18H6.5A2.5 2.5 0 014 18.5v-13z"/><path d="M14 3h3.5A2.5 2.5 0 0120 5.5v13a2.5 2.5 0 01-2.5 2.5H14V3z"/></svg>
+        <span>知识库</span>
+      </button>
+      <button class="nav-item" type="button" data-name="设置" title="设置">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="sync"><span class="dot" aria-hidden="true"></span><span>本地数据 · 2 分钟前备份</span></div>
+      <button class="collapse" id="collapseBtn" type="button" aria-label="收起侧栏" aria-expanded="true" title="收起侧栏">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        <span>收起侧栏</span>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <span>工作台</span><span class="slash">/</span><strong>今日</strong>
+        <span class="date num">12月8日 周二 · 第 15 周</span>
+      </div>
+      <div class="top-actions">
+        <button class="status-pill" id="statusPill" type="button" title="状态由课表自动切换">
+          <span class="dot" aria-hidden="true"></span>
+          <span>办公中</span><span class="sep">·</span><span>自动</span>
+        </button>
+        <button class="search" id="searchBtn" type="button" aria-label="搜索或跳转，Ctrl K">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+          <span class="search-label">搜索或跳转</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+        <button class="view-toggle" id="viewToggle" type="button" aria-pressed="false" title="切换到普通视图">
+          <span class="switch" aria-hidden="true"><i></i></span>
+          <span>普通视图</span>
+        </button>
+        <button class="icon-btn" id="bellBtn" type="button" aria-label="通知，2 条未读" title="通知">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10.5 20a2 2 0 003 0"/></svg>
+          <span class="badge">2</span>
+        </button>
+        <div class="avatar" title="李老师" aria-label="李老师">李</div>
+      </div>
+    </header>
+
+    <section class="workspace" aria-label="今日工作台">
+      <span class="pencil" aria-hidden="true"></span>
+      <div class="board">
+
+        <article class="card next span-7" style="--i:0; --r:-.25deg">
+          <svg class="paperclip" viewBox="0 0 24 58" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M16 14v28a6 6 0 01-12 0V11a4 4 0 018 0v30a2 2 0 01-4 0V16"/>
+          </svg>
+          <div class="card-head">
+            <h2>下一节课</h2>
+            <span class="tag gold">还有 25 分钟</span>
+            <span class="card-kicker">第 6 节 · 周二</span>
+          </div>
+
+          <div class="next-time num"><span>14:30</span><span class="dash">—</span><span class="end">15:10</span></div>
+          <div class="next-meta">
+            <span>班级 <b>高二(4)班</b></span>
+            <span>学科 <b>数学</b></span>
+            <span>地点 <b>教学楼 A305</b></span>
+          </div>
+
+          <div class="next-topic">
+            <span class="label">课题</span>
+            <p>双曲线的几何性质 <small>第二课时</small></p>
+          </div>
+
+          <div class="next-actions">
+            <button class="btn primary" type="button" data-toast="打开备课：课件、学案与上周讲评要点已就绪（原型演示）">打开备课</button>
+            <button class="btn" type="button" data-toast="班级名册属于正式版功能，此处仅保留入口">班级名册</button>
+            <button class="btn" type="button" data-toast="调课记录：本周有 1 次临时调整">调课记录</button>
+          </div>
+          <div class="card-foot">备课已就绪：课件 1 份 · 学案 1 份 · 上周作业讲评要点 1 条</div>
+        </article>
+
+        <article class="card weather span-5" style="--i:1; --r:.4deg">
+          <span class="tape" aria-hidden="true"></span>
+          <div class="card-head">
+            <h2>天气与身体</h2>
+            <span class="tag">示例</span>
+            <span class="card-kicker">南宁</span>
+          </div>
+
+          <div class="weather-top">
+            <svg class="w-icon" viewBox="0 0 48 48" fill="none" stroke-linecap="round" aria-hidden="true">
+              <circle cx="17" cy="17" r="6" stroke="#B0803A" stroke-width="2.2"/>
+              <path d="M17 5v3M17 26v3M5 17h3M26 17h3M8.5 8.5l2 2M23.5 23.5l2 2M25.5 8.5l-2 2M10.5 23.5l-2 2" stroke="#B0803A" stroke-width="2.2"/>
+              <path d="M19 37h16a5 5 0 000-10 7 7 0 00-13-2 5 5 0 00-3 12z" fill="#FAF0D3" stroke="#3F6A5C" stroke-width="2.2"/>
+            </svg>
+            <div>
+              <div class="w-temp num">12<small>°C</small></div>
+              <div class="w-place">多云 <span>· 体感 11°</span></div>
+            </div>
+            <div class="w-forecast num">今天 9°~15°<br>明天 8°~13°</div>
+          </div>
+
+          <div class="w-grid">
+            <div><span>东北风</span><em>2 级</em></div>
+            <div><span>湿度</span><em>68%</em></div>
+            <div><span>紫外线</span><em>弱</em></div>
+            <div><span>空气</span><em>良</em></div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="health-line"><span class="k">连续工作</span><b class="num">42 分钟</b><span class="meta num">下次起身 15:00</span></div>
+          <div class="bar" aria-hidden="true"><i></i></div>
+          <div class="health-line"><span class="k">上次喝水</span><b class="num">14:20</b><span class="meta num">下次提醒 15:20</span></div>
+          <div class="tip">傍晚有阵雨，晚修结束记得带伞；明天降温 3°<span class="wide-extra">，可以加一件外套</span>。</div>
+        </article>
+
+        <article class="card schedule span-7" style="--i:2; --r:.18deg">
+          <div class="card-head">
+            <h2>今日实际安排</h2>
+            <span class="tag plain">6 项</span>
+            <span class="card-kicker">课表夹 · 周二</span>
+          </div>
+
+          <div class="timeline">
+            <div class="tl-row">
+              <span class="t num">07:10 — 07:50</span>
+              <span class="what"><span class="tag gold">早测</span><b>高二(4)班 · 数学早测</b></span>
+              <span class="where">A305</span>
+            </div>
+            <div class="tl-row">
+              <span class="t num">08:00 — 09:30</span>
+              <span class="what"><b>第 1—2 节 · 双曲线复习</b><span class="tag line">连堂</span></span>
+              <span class="where">高二(3)班</span>
+            </div>
+            <div class="tl-row">
+              <span class="t num">10:30 — 11:10</span>
+              <span class="what"><b>第 4 节 · 试卷讲评</b></span>
+              <span class="where">高二(1)班</span>
+            </div>
+            <div class="now-line num">现在 14:05</div>
+            <div class="tl-row is-next">
+              <span class="t num">14:30 — 15:10</span>
+              <span class="what"><b>第 6 节 · 双曲线几何性质</b><span class="tag green">下一节</span></span>
+              <span class="where">高二(4)班</span>
+            </div>
+            <div class="tl-row">
+              <span class="t num">16:00 — 17:00</span>
+              <span class="what"><b>数学教研组活动</b><span class="tag red">临时调整</span><span class="tag line">原周三</span></span>
+              <span class="where">综合楼 302</span>
+            </div>
+            <div class="tl-row">
+              <span class="t num">19:00 — 20:30</span>
+              <span class="what"><span class="tag gold">晚修</span><b>高二(4)班 · 晚修坐班</b></span>
+              <span class="where">A305</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card todo span-5" style="--i:3; --r:-.35deg">
+          <div class="card-head">
+            <h2>待办</h2>
+            <span class="tag" id="todoCount">1 / 5</span>
+            <span class="card-kicker">勾选清单</span>
+          </div>
+
+          <div class="todo-list" id="todoList">
+            <label class="todo-item">
+              <input type="checkbox" checked>
+              <span class="txt">批改高二(4)班周测（38 份）</span>
+              <span class="due">今天</span>
+            </label>
+            <label class="todo-item">
+              <input type="checkbox">
+              <span class="txt">打印双曲线练习卷，送到文印室</span>
+              <span class="due soon">今天</span>
+            </label>
+            <label class="todo-item">
+              <input type="checkbox">
+              <span class="txt">提交教研组听课记录</span>
+              <span class="due">周三</span>
+            </label>
+            <label class="todo-item">
+              <input type="checkbox">
+              <span class="txt">更新高二(4)班座位表</span>
+              <span class="due">周五</span>
+            </label>
+            <label class="todo-item">
+              <input type="checkbox">
+              <span class="txt">准备周五家长会发言提纲</span>
+              <span class="due">周四</span>
+            </label>
+          </div>
+
+          <div class="todo-foot">
+            <button class="btn" type="button" data-toast="新增待办属于正式版入口，此处只做视觉原型">＋ 新增待办</button>
+            <span class="hint">按截止时间排序</span>
+          </div>
+        </article>
+
+        <article class="card inbox span-7" style="--i:4; --r:.28deg">
+          <div class="card-head">
+            <h2>收集箱</h2>
+            <span class="inbox-sub">先收进来，稍后再分类</span>
+            <span class="card-kicker" id="inboxCount">3 条待整理</span>
+          </div>
+
+          <div class="inbox-input">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <input id="inboxInput" type="text" placeholder="随手记一条，回车收进来" aria-label="收集箱快速记录">
+            <span class="enter">Enter</span>
+          </div>
+
+          <div class="inbox-quick">
+            <button class="chip-btn" type="button" data-toast="记为待办：正式版会保留原始记录并建立关联">记为待办</button>
+            <button class="chip-btn" type="button" data-toast="记为日程：正式版会先预览时间再确认">记为日程</button>
+            <button class="chip-btn" type="button" data-toast="记一笔：可写入成长档案草稿">记一笔</button>
+            <button class="chip-btn" type="button" data-toast="存为资料：正式版会进入知识库待整理">存为资料</button>
+          </div>
+
+          <div class="recent" id="recentChips">
+            <span class="note-chip">4 班周测平均 82.6，重点讲第 12、18 题</span>
+            <span class="note-chip">家长问：孩子最近作业完成情况</span>
+            <span class="note-chip">想法：例题改成图示演示</span>
+          </div>
+
+          <div class="card-foot">整理后可转为待办、日程或资料，不会丢。</div>
+        </article>
+
+        <article class="card brief span-5" style="--i:5; --r:-.22deg">
+          <div class="card-head">
+            <h2>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
+              本周简报
+            </h2>
+            <span class="tag line">周五 17:00 生成</span>
+          </div>
+
+          <div class="brief-state">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+            本周还有 3 天，记录会先攒着
+          </div>
+
+          <ul class="brief-list">
+            <li><b class="num">8</b><span>件已完成工作</span></li>
+            <li><b class="num">2</b><span>次听课 / 教研</span></li>
+            <li><b class="num">1</b><span>次临时调课</span></li>
+          </ul>
+
+          <div class="brief-foot">
+            <button class="btn" type="button" data-toast="上周简报：8 件完成、2 次教研、1 次调课（示例）">查看上周简报</button>
+            <span class="hint">记录不足时不硬凑</span>
+          </div>
+        </article>
+
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  var app = document.getElementById('app');
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+
+  var nav = document.getElementById('nav');
+  nav.addEventListener('click', function (event) {
+    var button = event.target.closest('.nav-item');
+    if (!button) return;
+    document.querySelectorAll('.nav-item').forEach(function (item) { item.classList.remove('active'); });
+    button.classList.add('active');
+    var name = button.getAttribute('data-name');
+    if (name !== '今日') showToast('「' + name + '」是固定一级导航，正式版再展开；当前只演示今日。');
+  });
+
+  var collapseBtn = document.getElementById('collapseBtn');
+  collapseBtn.addEventListener('click', function () {
+    var rail = app.classList.toggle('rail');
+    collapseBtn.setAttribute('aria-expanded', String(!rail));
+    collapseBtn.setAttribute('aria-label', rail ? '展开侧栏' : '收起侧栏');
+    collapseBtn.setAttribute('title', rail ? '展开侧栏' : '收起侧栏');
+    var label = collapseBtn.querySelector('span');
+    if (label) label.textContent = rail ? '展开侧栏' : '收起侧栏';
+  });
+
+  var viewToggle = document.getElementById('viewToggle');
+  function syncViewToggle() {
+    var plain = document.documentElement.classList.contains('plain');
+    viewToggle.setAttribute('aria-pressed', String(plain));
+    viewToggle.setAttribute('title', plain ? '返回桌面视图' : '切换到普通视图');
+  }
+  syncViewToggle();
+  viewToggle.addEventListener('click', function () {
+    var plain = document.documentElement.classList.toggle('plain');
+    try { localStorage.setItem('twb-view', plain ? 'plain' : 'desk'); } catch (error) {}
+    syncViewToggle();
+    showToast(plain ? '已切换到普通视图：桌布与旋转已移除。' : '已回到桌面视图。');
+  });
+
+  var todos = Array.prototype.slice.call(document.querySelectorAll('#todoList input'));
+  var todoCount = document.getElementById('todoCount');
+  function syncTodos() {
+    var done = todos.filter(function (item) { return item.checked; }).length;
+    todoCount.textContent = done + ' / ' + todos.length;
+  }
+  todos.forEach(function (item) { item.addEventListener('change', syncTodos); });
+
+  var inboxInput = document.getElementById('inboxInput');
+  var recentChips = document.getElementById('recentChips');
+  var inboxCount = document.getElementById('inboxCount');
+  inboxInput.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    var value = inboxInput.value.trim();
+    if (!value) return;
+    var chip = document.createElement('span');
+    chip.className = 'note-chip';
+    chip.textContent = value.length > 30 ? value.slice(0, 30) + '…' : value;
+    recentChips.prepend(chip);
+    inboxCount.textContent = recentChips.children.length + ' 条待整理';
+    inboxInput.value = '';
+    showToast('已收进收集箱，原型演示未落库。');
+  });
+
+  document.querySelectorAll('[data-toast]').forEach(function (button) {
+    button.addEventListener('click', function () { showToast(button.getAttribute('data-toast')); });
+  });
+
+  document.getElementById('statusPill').addEventListener('click', function () {
+    showToast('当前状态：办公中 · 自动。课表会按下一节自动切换。');
+  });
+  document.getElementById('searchBtn').addEventListener('click', function () {
+    showToast('命令面板在正式版开放；Ctrl K 入口已保留。');
+  });
+  document.getElementById('bellBtn').addEventListener('click', function () {
+    showToast('2 条通知：16:00 教研临时调整；本周简报周五生成。');
+  });
+  document.addEventListener('keydown', function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      showToast('命令面板在正式版开放；Ctrl K 入口已保留。');
+    }
+  });
+</script>
+</body>
+</html>

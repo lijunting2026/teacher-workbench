@@ -137,18 +137,65 @@
 
       <div class="content">
         <section class="view active" id="view-today">
-          <div class="page-head">
-            <div>
-              <p class="eyebrow">2026.12.02 · 周三</p>
-              <h1>今天，从一节课开始。</h1>
+          <section class="today-hero" aria-labelledby="todayHeroTitle">
+            <div class="today-hero-copy">
+              <div class="today-kicker">
+                <p class="eyebrow">2026.12.02 · 周三</p>
+                <span class="today-kicker-note">今日 4 项安排</span>
+              </div>
+              <h1 id="todayHeroTitle">今天，从一节课开始。</h1>
               <p class="sub">把日常教学留下来，让每一次活动都成为未来的佐证。</p>
+              <div class="head-actions hero-actions">
+                <button class="btn ghost" data-toast="演示：打开教育活动记录表单">记录活动</button>
+                <button class="btn ghost" id="openSchedule">新建日程</button>
+                <button class="btn primary" data-nav="application">生成材料包</button>
+              </div>
+              <button class="today-next" data-nav="teaching" type="button" aria-label="查看一周课表">
+                <span class="next-time">08:00</span>
+                <span class="next-copy">
+                  <small>下一节</small>
+                  <strong>语文 ·《故都的秋》</strong>
+                  <em>高一（3）班 · 教学楼 302</em>
+                </span>
+                <span class="next-go">查看课表
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m14 7 5 5-5 5"/></svg>
+                </span>
+              </button>
             </div>
-            <div class="head-actions">
-              <button class="btn ghost" data-toast="演示：打开教育活动记录表单">记录活动</button>
-              <button class="btn ghost" id="openSchedule">新建日程</button>
-              <button class="btn primary" data-nav="application">生成材料包</button>
+            <div class="today-rhythm" role="region" aria-label="今日教学节奏">
+              <video class="hero-ambient" data-ambient autoplay muted loop playsinline preload="metadata" poster="assets/brand-ambient-poster.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture>
+                <source src="assets/brand-ambient.mp4" type="video/mp4">
+              </video>
+              <div class="rhythm-head">
+                <div><p class="eyebrow">今日一览</p><h2>教学节奏</h2></div>
+                <span class="rhythm-status"><i></i>周三 · 4 项</span>
+              </div>
+              <div class="rhythm-list">
+                <div class="rhythm-item is-now">
+                  <time>08:00</time>
+                  <span class="rhythm-dot"></span>
+                  <div><strong>语文 ·《故都的秋》</strong><small>高一（3）班 · 教学楼 302</small></div>
+                  <span class="rhythm-badge">下一节</span>
+                </div>
+                <div class="rhythm-item">
+                  <time>10:10</time>
+                  <span class="rhythm-dot"></span>
+                  <div><strong>备课组活动</strong><small>高一语文备课组 · 教研楼 201</small></div>
+                </div>
+                <div class="rhythm-item">
+                  <time>14:20</time>
+                  <span class="rhythm-dot"></span>
+                  <div><strong>语文 · 作文讲评</strong><small>高一（5）班 · 教学楼 305</small></div>
+                </div>
+                <div class="rhythm-item">
+                  <time>16:30</time>
+                  <span class="rhythm-dot"></span>
+                  <div><strong>班主任例会</strong><small>年级组办公室 · 班级工作</small></div>
+                </div>
+              </div>
+              <div class="rhythm-foot"><span>今天的安排都在这了</span><span>最后一项 16:30</span></div>
             </div>
-          </div>
+          </section>
 
           <div class="stat-grid">
             <article class="stat-card">
@@ -1415,3 +1462,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+          <a class="desk-home-link" href="desk/index.html" title="返回桌面主页">桌面主页</a>
