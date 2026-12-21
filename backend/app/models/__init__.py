@@ -10,6 +10,19 @@ from app.models.classroom import (
     StudentTimelineRecord,
 )
 from app.models.session import UserSession
+from app.models.teaching import (
+    Assignment,
+    Exam,
+    ExamScore,
+    LearningReport,
+    LessonPlan,
+    LessonPlanResourceLink,
+    PrintDocument,
+    TeachingAdjustment,
+    TeachingResource,
+    TermPlanItem,
+    WrongQuestion,
+)
 from app.models.today import (
     HydrationLog,
     InboxItem,
@@ -33,19 +46,29 @@ from app.models.timetable import (
 from app.models.user import User
 
 __all__ = [
+    "Assignment",
     "ClassWeeklyReport",
     "ClassroomLayout",
+    "Exam",
+    "ExamScore",
     "FamilyContactRecord",
     "HydrationLog",
     "InboxItem",
+    "LearningReport",
+    "LessonPlan",
+    "LessonPlanResourceLink",
     "Notification",
+    "PrintDocument",
     "SchoolClass",
     "SeatAssignment",
     "SeatChangeLog",
     "Semester",
     "Student",
     "StudentTimelineRecord",
+    "TeachingAdjustment",
+    "TeachingResource",
     "TeacherStatus",
+    "TermPlanItem",
     "TimetableChange",
     "TimetableImportBatch",
     "TimetableSlot",
@@ -58,4 +81,5 @@ __all__ = [
     "WellnessEvent",
     "WellnessSetting",
     "WellnessState",
+    "WrongQuestion",
 ]

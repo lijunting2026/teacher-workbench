@@ -15,8 +15,10 @@ from sqlalchemy.orm import Session
 from app.core.ids import new_id
 from app.core.time import local_now, utcnow
 from app.models import (
+    Assignment,
     ClassWeeklyReport,
     ClassroomLayout,
+    Exam,
     FamilyContactRecord,
     SchoolClass,
     SeatAssignment,
@@ -1519,6 +1521,39 @@ def _build_weekly_sections(
         elif record.record_type in {"activity", "behavior", "general"}:
             activity_items.append(text)
 
+    week_assignments = db.scalars(
+        select(Assignment)
+        .where(
+            Assignment.owner_id == user.id,
+            Assignment.class_id == school_class.id,
+            Assignment.assigned_on >= week_start,
+            Assignment.assigned_on <= week_end,
+        )
+        .order_by(Assignment.assigned_on.desc(), Assignment.created_at.desc())
+    ).all()
+    for item in week_assignments:
+        detail = f"提交 {item.submitted_count} 人"
+        if item.graded_count:
+            detail += f"，已批 {item.graded_count} 人"
+        assignment_items.append(
+            f"{item.assigned_on.strftime('%m-%d')} 作业：{item.title}（{detail}）"
+        )
+
+    week_exams = db.scalars(
+        select(Exam)
+        .where(
+            Exam.owner_id == user.id,
+            Exam.class_id == school_class.id,
+            Exam.exam_date >= week_start,
+            Exam.exam_date <= week_end,
+        )
+        .order_by(Exam.exam_date.desc(), Exam.created_at.desc())
+    ).all()
+    for item in week_exams:
+        exam_items.append(
+            f"{item.exam_date.strftime('%m-%d')} 考试：{item.name}（满分 {item.full_score:g} 分）"
+        )
+
     contacts = db.scalars(
         select(FamilyContactRecord)
         .where(
@@ -1546,7 +1581,7 @@ def _build_weekly_sections(
             f"本周记录作业 {len(assignment_items)} 条、考试/成绩 {len(exam_items)} 条"
         )
     else:
-        homework_exam_summary = "本周暂无作业或考试记录（教学模块接入后会自动汇总）"
+        homework_exam_summary = "本周暂无作业或考试记录"
     activity_summary = (
         f"本周记录活动与表现 {len(activity_items)} 条"
         if activity_items
@@ -1587,7 +1622,7 @@ def _build_weekly_sections(
             "count": len(contact_items),
         },
     ]
-    is_sufficient = bool(slots or records or contacts)
+    is_sufficient = bool(slots or records or contacts or week_assignments or week_exams)
     return sections, is_sufficient
 
 

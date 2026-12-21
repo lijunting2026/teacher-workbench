@@ -1,0 +1,454 @@
+"""教学模块数据模型：备课、学期计划、作业、考试、学情、打印、资源与调代课。"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.ids import new_id
+from app.core.time import utcnow
+from app.db.base import Base
+
+
+class LessonPlan(Base):
+    __tablename__ = "lesson_plans"
+    __table_args__ = (
+        Index("ix_lesson_plans_owner_date", "owner_id", "lesson_date"),
+        Index("ix_lesson_plans_owner_class", "owner_id", "class_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    grade_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    lesson_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    objectives: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    key_points: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    difficulties: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    procedure: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    board_design: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    homework: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    reflection: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    weak_points: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class TermPlanItem(Base):
+    __tablename__ = "term_plan_items"
+    __table_args__ = (
+        Index("ix_term_plan_items_owner_semester", "owner_id", "semester_label"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    semester_label: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    week_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    focus: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="planned")
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class TeachingResource(Base):
+    __tablename__ = "teaching_resources"
+    __table_args__ = (
+        Index("ix_teaching_resources_owner_type", "owner_id", "resource_type"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(24), nullable=False, default="courseware")
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    grade_name: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    tags_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    external_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    local_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    content: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    favorite: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class LessonPlanResourceLink(Base):
+    __tablename__ = "lesson_plan_resource_links"
+    __table_args__ = (
+        UniqueConstraint(
+            "lesson_plan_id",
+            "resource_id",
+            name="uq_lesson_plan_resource",
+        ),
+        Index("ix_lesson_plan_resource_owner", "owner_id", "lesson_plan_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    lesson_plan_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("lesson_plans.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    resource_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("teaching_resources.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+
+
+class Assignment(Base):
+    __tablename__ = "assignments"
+    __table_args__ = (
+        Index("ix_assignments_owner_assigned", "owner_id", "assigned_on"),
+        Index("ix_assignments_owner_class", "owner_id", "class_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    resource_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("teaching_resources.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    assigned_on: Mapped[date] = mapped_column(Date, nullable=False)
+    due_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="assigned")
+    submitted_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    graded_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    grading_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    review_points: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    layered_plan: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class Exam(Base):
+    __tablename__ = "exams"
+    __table_args__ = (
+        Index("ix_exams_owner_date", "owner_id", "exam_date"),
+        Index("ix_exams_owner_class", "owner_id", "class_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    exam_date: Mapped[date] = mapped_column(Date, nullable=False)
+    full_score: Mapped[float] = mapped_column(Float, nullable=False, default=100.0)
+    pass_score: Mapped[float] = mapped_column(Float, nullable=False, default=60.0)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class ExamScore(Base):
+    __tablename__ = "exam_scores"
+    __table_args__ = (
+        Index("ix_exam_scores_exam_name", "exam_id", "student_name"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    exam_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("exams.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    student_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("students.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    student_no: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    student_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="recorded")
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="xlsx")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class WrongQuestion(Base):
+    __tablename__ = "wrong_questions"
+    __table_args__ = (
+        Index("ix_wrong_questions_owner_exam", "owner_id", "exam_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    exam_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("exams.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    lesson_plan_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("lesson_plans.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    question_no: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    knowledge_point: Mapped[str] = mapped_column(String(120), nullable=False)
+    question_type: Mapped[str] = mapped_column(String(24), nullable=False, default="解答题")
+    wrong_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    difficulty: Mapped[str] = mapped_column(String(16), nullable=False, default="medium")
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class LearningReport(Base):
+    __tablename__ = "learning_reports"
+    __table_args__ = (
+        Index("ix_learning_reports_owner_exam", "owner_id", "exam_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    exam_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("exams.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    student_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("students.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    scope: Mapped[str] = mapped_column(String(12), nullable=False, default="class")
+    title: Mapped[str] = mapped_column(String(160), nullable=False, default="")
+    content: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class PrintDocument(Base):
+    __tablename__ = "print_documents"
+    __table_args__ = (
+        Index("ix_print_documents_owner_type", "owner_id", "doc_type"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    doc_type: Mapped[str] = mapped_column(String(16), nullable=False, default="exam")
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    class_name: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    exam_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    orientation: Mapped[str] = mapped_column(String(12), nullable=False, default="portrait")
+    margin_mm: Mapped[int] = mapped_column(Integer, nullable=False, default=15)
+    header_text: Mapped[str] = mapped_column(String(240), nullable=False, default="")
+    footer_text: Mapped[str] = mapped_column(String(240), nullable=False, default="")
+    show_answer_card: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    answer_card_content: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    show_answer_page: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    answer_content: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    questions_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class TeachingAdjustment(Base):
+    __tablename__ = "teaching_adjustments"
+    __table_args__ = (
+        Index("ix_teaching_adjustments_owner_date", "owner_id", "change_date"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    base_slot_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("timetable_slots.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    change_date: Mapped[date] = mapped_column(Date, nullable=False)
+    change_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    class_name: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    start_time: Mapped[str] = mapped_column(String(5), nullable=False, default="")
+    end_time: Mapped[str] = mapped_column(String(5), nullable=False, default="")
+    room: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    original_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    after_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    reason: Mapped[str] = mapped_column(String(240), nullable=False, default="")
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )

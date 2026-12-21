@@ -9,6 +9,7 @@ from app.api.routes import (
     notifications,
     status,
     timetable,
+    teaching,
     today,
     weather,
     wellness,
@@ -24,3 +25,4 @@ api_router.include_router(weather.router)
 api_router.include_router(notifications.router)
 api_router.include_router(today.router)
 api_router.include_router(classroom.router)
+api_router.include_router(teaching.router)

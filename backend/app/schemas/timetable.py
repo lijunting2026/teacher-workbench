@@ -75,6 +75,10 @@ class TimetableSlotOut(BaseModel):
     week_pattern: str = "all"
     note: str | None = None
     is_mine: bool = False
+    is_adjusted: bool = False
+    adjustment_id: str | None = None
+    adjustment_type: str | None = None
+    adjustment_label: str | None = None
 
 
 class TimetableWeekSummaryOut(BaseModel):

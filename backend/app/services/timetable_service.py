@@ -17,6 +17,7 @@ from app.core.ids import new_id
 from app.models import (
     SchoolClass,
     Semester,
+    TeachingAdjustment,
     TimetableImportBatch,
     TimetableSlot,
     TimetableVersion,
@@ -117,6 +118,10 @@ def _slot_dict(
         "week_pattern": slot.week_pattern,
         "note": slot.note,
         "is_mine": is_mine,
+        "is_adjusted": False,
+        "adjustment_id": None,
+        "adjustment_type": None,
+        "adjustment_label": None,
     }
 
 
@@ -1075,6 +1080,67 @@ def release_slot(db: Session, *, user: User, slot_id: str) -> dict[str, Any]:
     return _slot_action_response(db, slot, user)
 
 
+ADJUSTMENT_LABELS = {
+    "swap": "调课",
+    "substitute": "代课",
+    "cancel": "停课",
+    "extra": "临时增加",
+}
+
+
+def _adjustment_period_type(start_time: str, end_time: str) -> str:
+    if start_time == MORNING_TEST_TIME[0] and end_time == MORNING_TEST_TIME[1]:
+        return "morning_test"
+    if start_time == EVENING_STUDY_TIME[0] and end_time == EVENING_STUDY_TIME[1]:
+        return "evening_study"
+    return "regular"
+
+
+def _adjusted_slot_dict(
+    item: TeachingAdjustment,
+    all_classes: dict[str, SchoolClass],
+    *,
+    teacher_name: str,
+    base: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    school_class = all_classes.get(item.class_id or "")
+    period_type = (
+        base["period_type"]
+        if base is not None
+        else _adjustment_period_type(item.start_time, item.end_time)
+    )
+    period_no = base["period_no"] if base is not None else None
+    display_order = base["display_order"] if base is not None else 99
+    label = ADJUSTMENT_LABELS.get(item.change_type, item.change_type)
+    class_name = item.class_name or (school_class.name if school_class else "临时班级")
+    note_parts = [f"{label} · 已人工确认"]
+    if item.reason:
+        note_parts.append(item.reason)
+    return {
+        "id": item.base_slot_id or f"adjustment:{item.id}",
+        "class_id": item.class_id or (base["class_id"] if base is not None else ""),
+        "class_name": class_name,
+        "grade_name": school_class.grade_name if school_class else (base["grade_name"] if base else ""),
+        "weekday": item.change_date.isoweekday(),
+        "period_type": period_type,
+        "period_no": period_no,
+        "period_key": period_key(period_type, period_no),
+        "display_order": display_order,
+        "start_time": item.start_time or (base["start_time"] if base is not None else ""),
+        "end_time": item.end_time or (base["end_time"] if base is not None else ""),
+        "subject_name": item.subject_name or (base["subject_name"] if base is not None else ""),
+        "teacher_name": teacher_name,
+        "room": item.room or (base["room"] if base is not None else None),
+        "week_pattern": "all",
+        "note": " · ".join(note_parts),
+        "is_mine": True,
+        "is_adjusted": True,
+        "adjustment_id": item.id,
+        "adjustment_type": item.change_type,
+        "adjustment_label": label,
+    }
+
+
 def build_today_briefing(
     db: Session,
     *,
@@ -1086,52 +1152,89 @@ def build_today_briefing(
     weekday = today.isoweekday()
     semester = ensure_default_semester(db)
     version = get_active_version(db, semester)
-    if version is None:
-        return {
-            "date": today,
-            "weekday": weekday,
-            "message": "尚未导入课表",
-            "semester": _semester_dict(semester),
-            "current_slot": None,
-            "next_slot": None,
-            "today_slots": [],
-        }
     week_number = ((monday_of(today) - monday_of(semester.start_date)).days // 7) + 1
     all_classes = {
         school_class.id: school_class
         for school_class in db.scalars(select(SchoolClass)).all()
     }
-    all_slots = db.scalars(
-        select(TimetableSlot).where(
-            TimetableSlot.version_id == version.id,
-            TimetableSlot.owner_user_id == user.id,
-            TimetableSlot.weekday == weekday,
+    serialized: list[dict[str, Any]] = []
+    if version is not None:
+        all_slots = db.scalars(
+            select(TimetableSlot).where(
+                TimetableSlot.version_id == version.id,
+                TimetableSlot.owner_user_id == user.id,
+                TimetableSlot.weekday == weekday,
+            )
+        ).all()
+        today_slots = [
+            slot for slot in all_slots if _matches_week_pattern(slot, week_number)
+        ]
+        for slot in today_slots:
+            school_class = all_classes.get(slot.class_id)
+            if school_class is None:
+                continue
+            serialized.append(_slot_dict(slot, school_class, is_mine=True))
+
+    adjustments = list(
+        db.scalars(
+            select(TeachingAdjustment)
+            .where(
+                TeachingAdjustment.owner_id == user.id,
+                TeachingAdjustment.change_date == today,
+                TeachingAdjustment.confirmed_at.is_not(None),
+            )
+            .order_by(TeachingAdjustment.created_at.asc())
+        ).all()
+    )
+    teacher_name = get_my_teacher_name(db, user)
+    for item in adjustments:
+        if item.change_type == "cancel":
+            if item.base_slot_id:
+                serialized = [
+                    slot for slot in serialized if slot["id"] != item.base_slot_id
+                ]
+            continue
+        base = next(
+            (slot for slot in serialized if slot["id"] == item.base_slot_id),
+            None,
         )
-    ).all()
-    today_slots = [
-        slot for slot in all_slots if _matches_week_pattern(slot, week_number)
-    ]
-    today_slots.sort(
+        if item.change_type == "extra" or base is None:
+            serialized.append(
+                _adjusted_slot_dict(
+                    item,
+                    all_classes,
+                    teacher_name=teacher_name,
+                    base=base,
+                )
+            )
+            continue
+        replacement = _adjusted_slot_dict(
+            item,
+            all_classes,
+            teacher_name=teacher_name,
+            base=base,
+        )
+        serialized = [replacement if slot["id"] == base["id"] else slot for slot in serialized]
+
+    serialized.sort(
         key=lambda slot: (
-            slot.start_time,
-            _period_sort_key(slot.period_type, slot.period_no),
-            slot.display_order,
+            slot["start_time"],
+            _period_sort_key(slot["period_type"], slot["period_no"]),
+            slot["display_order"],
         )
     )
-    serialized = []
-    for slot in today_slots:
-        school_class = all_classes.get(slot.class_id)
-        if school_class is None:
-            continue
-        serialized.append(_slot_dict(slot, school_class, is_mine=True))
     now_hm = now_local.strftime("%H:%M")
     current_slot = next(
-        (item for item in serialized if item["start_time"] <= now_hm < item["end_time"]),
+        (
+            item
+            for item in serialized
+            if item["start_time"] <= now_hm < item["end_time"]
+        ),
         None,
     )
     next_slot = next((item for item in serialized if item["start_time"] > now_hm), None)
     if not serialized:
-        message = "今天没有课表安排"
+        message = "今天没有课表安排" if version is not None or adjustments else "尚未导入课表"
     elif current_slot is not None:
         message = f"正在上 {current_slot['class_name']} {current_slot['subject_name']}"
     elif next_slot is not None:

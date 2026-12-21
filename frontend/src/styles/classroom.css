@@ -737,7 +737,7 @@
     background: #fff !important;
   }
 
-  body > *:not(.print-layer) {
+  body > *:not(.print-layer):not(.teaching-print-layer) {
     display: none !important;
   }
 

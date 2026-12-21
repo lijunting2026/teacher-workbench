@@ -1,0 +1,749 @@
+import { apiRequest } from './client'
+
+export interface TeachingClass {
+  id: string
+  name: string
+  grade_name: string
+  class_no: number | null
+  student_count: number
+}
+
+export interface TeachingOverview {
+  lesson_plan_count: number
+  lesson_plan_draft_count: number
+  term_plan_count: number
+  term_plan_open_count: number
+  assignment_count: number
+  assignment_open_count: number
+  exam_count: number
+  resource_count: number
+  print_document_count: number
+  today_adjustment_count: number
+  classes: TeachingClass[]
+}
+
+export interface LessonPlanResourceBrief {
+  id: string
+  title: string
+  resource_type: string
+  tags: string[]
+}
+
+export interface WrongQuestionBrief {
+  id: string
+  question_no: string
+  knowledge_point: string
+  wrong_count: number
+  total_count: number
+  difficulty: string
+}
+
+export interface LessonPlan {
+  id: string
+  title: string
+  subject_name: string
+  grade_name: string | null
+  class_id: string | null
+  class_name: string | null
+  lesson_date: string | null
+  status: string
+  objectives: string
+  key_points: string
+  difficulties: string
+  procedure: string
+  board_design: string
+  homework: string
+  reflection: string
+  weak_points: string
+  resource_ids: string[]
+  resource_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface LessonPlanDetail extends LessonPlan {
+  resources: LessonPlanResourceBrief[]
+  wrong_questions: WrongQuestionBrief[]
+}
+
+export interface LessonPlanPayload {
+  title?: string
+  subject_name?: string
+  grade_name?: string | null
+  class_id?: string | null
+  lesson_date?: string | null
+  status?: string
+  objectives?: string
+  key_points?: string
+  difficulties?: string
+  procedure?: string
+  board_design?: string
+  homework?: string
+  reflection?: string
+  weak_points?: string
+  resource_ids?: string[]
+}
+
+export interface TermPlanItem {
+  id: string
+  semester_label: string
+  subject_name: string
+  week_no: number | null
+  title: string
+  focus: string
+  status: string
+  start_date: string | null
+  end_date: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TermPlanPayload {
+  semester_label?: string
+  subject_name?: string
+  week_no?: number | null
+  title?: string
+  focus?: string
+  status?: string
+  start_date?: string | null
+  end_date?: string | null
+}
+
+export interface TeachingResource {
+  id: string
+  title: string
+  resource_type: string
+  subject_name: string
+  grade_name: string
+  description: string
+  tags: string[]
+  external_url: string | null
+  local_path: string | null
+  content: string
+  favorite: boolean
+  use_count: number
+  last_used_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TeachingResourcePayload {
+  title?: string
+  resource_type?: string
+  subject_name?: string
+  grade_name?: string
+  description?: string
+  tags?: string[]
+  external_url?: string | null
+  local_path?: string | null
+  content?: string
+  favorite?: boolean
+}
+
+export interface Assignment {
+  id: string
+  class_id: string | null
+  class_name: string | null
+  resource_id: string | null
+  resource_title: string | null
+  title: string
+  subject_name: string
+  description: string
+  assigned_on: string
+  due_on: string | null
+  status: string
+  submitted_count: number
+  graded_count: number
+  total_students: number
+  submitted_rate: number
+  graded_rate: number
+  grading_notes: string
+  review_points: string
+  layered_plan: string
+  created_at: string
+  updated_at: string
+}
+
+export interface AssignmentPayload {
+  class_id?: string | null
+  resource_id?: string | null
+  title?: string
+  subject_name?: string
+  description?: string
+  assigned_on?: string | null
+  due_on?: string | null
+  status?: string
+  submitted_count?: number
+  graded_count?: number
+  grading_notes?: string
+  review_points?: string
+  layered_plan?: string
+}
+
+export interface ExamScore {
+  id: string
+  student_id: string | null
+  student_no: string
+  student_name: string
+  score: number | null
+  status: string
+  source: string
+  updated_at: string
+}
+
+export interface Exam {
+  id: string
+  class_id: string | null
+  class_name: string | null
+  name: string
+  subject_name: string
+  exam_date: string
+  full_score: number
+  pass_score: number
+  description: string
+  score_total: number
+  recorded_count: number
+  missing_count: number
+  average: number | null
+  highest: number | null
+  lowest: number | null
+  pass_rate: number | null
+  excellent_rate: number | null
+  wrong_question_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface WrongQuestion {
+  id: string
+  exam_id: string | null
+  exam_name: string | null
+  class_id: string | null
+  class_name: string | null
+  lesson_plan_id: string | null
+  lesson_plan_title: string | null
+  question_no: string
+  knowledge_point: string
+  question_type: string
+  wrong_count: number
+  total_count: number
+  wrong_rate: number
+  difficulty: string
+  note: string
+  created_at: string
+  updated_at: string
+}
+
+export interface WrongQuestionPayload {
+  exam_id?: string | null
+  class_id?: string | null
+  lesson_plan_id?: string | null
+  question_no?: string
+  knowledge_point?: string
+  question_type?: string
+  wrong_count?: number
+  total_count?: number
+  difficulty?: string
+  note?: string
+}
+
+export interface LearningReport {
+  id: string
+  exam_id: string | null
+  class_id: string | null
+  student_id: string | null
+  scope: string
+  title: string
+  content: string
+  updated_at: string
+}
+
+export interface LearningReportDraft {
+  title: string
+  content: string
+}
+
+export interface LearningReportPayload {
+  exam_id?: string | null
+  class_id?: string | null
+  student_id?: string | null
+  scope?: 'class' | 'student'
+  title?: string
+  content?: string
+}
+
+export interface ExamDetail extends Exam {
+  scores: ExamScore[]
+  wrong_questions: WrongQuestion[]
+  learning_report: LearningReport | null
+}
+
+export interface ExamPayload {
+  class_id?: string | null
+  name?: string
+  subject_name?: string
+  exam_date?: string | null
+  full_score?: number
+  pass_score?: number
+  description?: string
+}
+
+export interface ScoreColumn {
+  index: number
+  letter: string
+  label: string
+  samples: string[]
+}
+
+export interface ExamScorePreviewRow {
+  row_no: number
+  student_no: string
+  student_name: string
+  score: number | null
+  status: string
+  message: string
+  existing_id: string | null
+}
+
+export interface ExamScorePreview {
+  exam_id: string
+  exam_name: string
+  filename: string
+  sheet: string
+  sheets: string[]
+  header_row: number
+  columns: ScoreColumn[]
+  mapping: {
+    student_no: number | null
+    student_name: number | null
+    score: number | null
+  }
+  rows: ExamScorePreviewRow[]
+  summary: {
+    total_rows: number
+    new_count: number
+    update_count: number
+    unchanged_count: number
+    missing_count: number
+    error_count: number
+    importable_count: number
+  }
+  issues: string[]
+}
+
+export interface ExamScoreCommit {
+  exam_id: string
+  exam_name: string
+  filename: string
+  message: string
+  total_rows: number
+  created_count: number
+  updated_count: number
+  skipped_count: number
+  failed_count: number
+  recorded_count: number
+  missing_count: number
+  issues: string[]
+}
+
+export interface PrintQuestion {
+  number: string
+  question_type: string
+  prompt: string
+  score: number
+  answer_space_mm: number
+  options: string[]
+}
+
+export interface PrintDocument {
+  id: string
+  title: string
+  doc_type: string
+  subject_name: string
+  class_name: string
+  exam_date: string | null
+  duration_minutes: number | null
+  orientation: 'portrait' | 'landscape' | string
+  margin_mm: number
+  header_text: string
+  footer_text: string
+  show_answer_card: boolean
+  answer_card_content: string
+  show_answer_page: boolean
+  answer_content: string
+  questions: PrintQuestion[]
+  question_count: number
+  total_score: number
+  created_at: string
+  updated_at: string
+}
+
+export interface PrintDocumentPayload {
+  title?: string
+  doc_type?: string
+  subject_name?: string
+  class_name?: string
+  exam_date?: string | null
+  duration_minutes?: number | null
+  orientation?: string
+  margin_mm?: number
+  header_text?: string
+  footer_text?: string
+  show_answer_card?: boolean
+  answer_card_content?: string
+  show_answer_page?: boolean
+  answer_content?: string
+  questions?: PrintQuestion[]
+}
+
+export interface TeachingAdjustment {
+  id: string
+  base_slot_id: string | null
+  change_date: string
+  change_type: string
+  change_type_label: string
+  class_id: string | null
+  class_name: string
+  subject_name: string
+  start_time: string
+  end_time: string
+  room: string | null
+  original_text: string
+  after_text: string
+  reason: string
+  confirmed_at: string | null
+  created_at: string
+}
+
+export interface TeachingAdjustmentPayload {
+  base_slot_id?: string | null
+  change_date: string
+  change_type: string
+  class_id?: string | null
+  class_name?: string
+  subject_name?: string
+  start_time?: string
+  end_time?: string
+  room?: string | null
+  reason?: string
+  confirmed?: boolean
+}
+
+function uploadScoreFile<T>(
+  examId: string,
+  action: 'preview' | 'commit',
+  file: File,
+  sheet?: string | null,
+): Promise<T> {
+  const query = new URLSearchParams()
+  query.set('filename', file.name)
+  if (sheet) {
+    query.set('sheet', sheet)
+  }
+  return apiRequest<T>(
+    `/teaching/exams/${encodeURIComponent(examId)}/scores/${action}?${query.toString()}`,
+    {
+      method: 'POST',
+      body: file,
+      headers: {
+        'Content-Type':
+          file.type || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      },
+    },
+  )
+}
+
+export function fetchTeachingOverview(): Promise<TeachingOverview> {
+  return apiRequest<TeachingOverview>('/teaching/overview')
+}
+
+export function fetchLessonPlans(options: { classId?: string; search?: string } = {}): Promise<LessonPlan[]> {
+  const query = new URLSearchParams()
+  if (options.classId) {
+    query.set('class_id', options.classId)
+  }
+  if (options.search?.trim()) {
+    query.set('search', options.search.trim())
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<LessonPlan[]>(`/teaching/lesson-plans${suffix}`)
+}
+
+export function createLessonPlan(payload: LessonPlanPayload): Promise<LessonPlan> {
+  return apiRequest<LessonPlan>('/teaching/lesson-plans', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchLessonPlanDetail(lessonId: string): Promise<LessonPlanDetail> {
+  return apiRequest<LessonPlanDetail>(`/teaching/lesson-plans/${encodeURIComponent(lessonId)}`)
+}
+
+export function updateLessonPlan(
+  lessonId: string,
+  payload: LessonPlanPayload,
+): Promise<LessonPlan> {
+  return apiRequest<LessonPlan>(`/teaching/lesson-plans/${encodeURIComponent(lessonId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchTermPlan(semesterLabel = ''): Promise<TermPlanItem[]> {
+  const query = new URLSearchParams()
+  if (semesterLabel.trim()) {
+    query.set('semester_label', semesterLabel.trim())
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<TermPlanItem[]>(`/teaching/term-plan${suffix}`)
+}
+
+export function createTermPlanItem(payload: TermPlanPayload): Promise<TermPlanItem> {
+  return apiRequest<TermPlanItem>('/teaching/term-plan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateTermPlanItem(
+  itemId: string,
+  payload: TermPlanPayload,
+): Promise<TermPlanItem> {
+  return apiRequest<TermPlanItem>(`/teaching/term-plan/${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchTeachingResources(options: { type?: string; search?: string } = {}): Promise<TeachingResource[]> {
+  const query = new URLSearchParams()
+  if (options.type) {
+    query.set('resource_type', options.type)
+  }
+  if (options.search?.trim()) {
+    query.set('search', options.search.trim())
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<TeachingResource[]>(`/teaching/resources${suffix}`)
+}
+
+export function createTeachingResource(
+  payload: TeachingResourcePayload,
+): Promise<TeachingResource> {
+  return apiRequest<TeachingResource>('/teaching/resources', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateTeachingResource(
+  resourceId: string,
+  payload: TeachingResourcePayload,
+): Promise<TeachingResource> {
+  return apiRequest<TeachingResource>(`/teaching/resources/${encodeURIComponent(resourceId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function useTeachingResource(resourceId: string): Promise<TeachingResource> {
+  return apiRequest<TeachingResource>(
+    `/teaching/resources/${encodeURIComponent(resourceId)}/use`,
+    { method: 'POST' },
+  )
+}
+
+export function fetchAssignments(options: { classId?: string; status?: string } = {}): Promise<Assignment[]> {
+  const query = new URLSearchParams()
+  if (options.classId) {
+    query.set('class_id', options.classId)
+  }
+  if (options.status) {
+    query.set('status', options.status)
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<Assignment[]>(`/teaching/assignments${suffix}`)
+}
+
+export function createAssignment(payload: AssignmentPayload): Promise<Assignment> {
+  return apiRequest<Assignment>('/teaching/assignments', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateAssignment(
+  assignmentId: string,
+  payload: AssignmentPayload,
+): Promise<Assignment> {
+  return apiRequest<Assignment>(`/teaching/assignments/${encodeURIComponent(assignmentId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchExams(classId?: string): Promise<Exam[]> {
+  const query = new URLSearchParams()
+  if (classId) {
+    query.set('class_id', classId)
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<Exam[]>(`/teaching/exams${suffix}`)
+}
+
+export function createExam(payload: ExamPayload): Promise<Exam> {
+  return apiRequest<Exam>('/teaching/exams', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateExam(examId: string, payload: ExamPayload): Promise<Exam> {
+  return apiRequest<Exam>(`/teaching/exams/${encodeURIComponent(examId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchExamDetail(examId: string): Promise<ExamDetail> {
+  return apiRequest<ExamDetail>(`/teaching/exams/${encodeURIComponent(examId)}`)
+}
+
+export function previewExamScores(
+  examId: string,
+  file: File,
+  sheet?: string | null,
+): Promise<ExamScorePreview> {
+  return uploadScoreFile<ExamScorePreview>(examId, 'preview', file, sheet)
+}
+
+export function commitExamScores(
+  examId: string,
+  file: File,
+  sheet?: string | null,
+): Promise<ExamScoreCommit> {
+  return uploadScoreFile<ExamScoreCommit>(examId, 'commit', file, sheet)
+}
+
+export function updateExamScore(
+  examId: string,
+  scoreId: string,
+  payload: { score?: number | null; status?: 'recorded' | 'missing' },
+): Promise<ExamScore> {
+  return apiRequest<ExamScore>(
+    `/teaching/exams/${encodeURIComponent(examId)}/scores/${encodeURIComponent(scoreId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function fetchWrongQuestions(options: { examId?: string; classId?: string } = {}): Promise<WrongQuestion[]> {
+  const query = new URLSearchParams()
+  if (options.examId) {
+    query.set('exam_id', options.examId)
+  }
+  if (options.classId) {
+    query.set('class_id', options.classId)
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<WrongQuestion[]>(`/teaching/wrong-questions${suffix}`)
+}
+
+export function createWrongQuestion(payload: WrongQuestionPayload): Promise<WrongQuestion> {
+  return apiRequest<WrongQuestion>('/teaching/wrong-questions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateWrongQuestion(
+  questionId: string,
+  payload: WrongQuestionPayload,
+): Promise<WrongQuestion> {
+  return apiRequest<WrongQuestion>(`/teaching/wrong-questions/${encodeURIComponent(questionId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchLearningReports(
+  options: { examId?: string; scope?: string; studentId?: string } = {},
+): Promise<LearningReport[]> {
+  const query = new URLSearchParams()
+  if (options.examId) {
+    query.set('exam_id', options.examId)
+  }
+  if (options.scope) {
+    query.set('scope', options.scope)
+  }
+  if (options.studentId) {
+    query.set('student_id', options.studentId)
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<LearningReport[]>(`/teaching/learning-reports${suffix}`)
+}
+
+export function buildLearningReportDraft(payload: {
+  exam_id: string
+  scope: 'class' | 'student'
+  student_id?: string | null
+}): Promise<LearningReportDraft> {
+  return apiRequest<LearningReportDraft>('/teaching/learning-reports/draft', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function saveLearningReport(payload: LearningReportPayload): Promise<LearningReport> {
+  return apiRequest<LearningReport>('/teaching/learning-reports', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchPrintDocuments(docType?: string): Promise<PrintDocument[]> {
+  const query = new URLSearchParams()
+  if (docType) {
+    query.set('doc_type', docType)
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<PrintDocument[]>(`/teaching/print-documents${suffix}`)
+}
+
+export function createPrintDocument(payload: PrintDocumentPayload): Promise<PrintDocument> {
+  return apiRequest<PrintDocument>('/teaching/print-documents', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updatePrintDocument(
+  documentId: string,
+  payload: PrintDocumentPayload,
+): Promise<PrintDocument> {
+  return apiRequest<PrintDocument>(`/teaching/print-documents/${encodeURIComponent(documentId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchAdjustments(changeDate?: string): Promise<TeachingAdjustment[]> {
+  const query = new URLSearchParams()
+  if (changeDate) {
+    query.set('change_date', changeDate)
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<TeachingAdjustment[]>(`/teaching/adjustments${suffix}`)
+}
+
+export function createAdjustment(
+  payload: TeachingAdjustmentPayload,
+): Promise<TeachingAdjustment> {
+  return apiRequest<TeachingAdjustment>('/teaching/adjustments', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}

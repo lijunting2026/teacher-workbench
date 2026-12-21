@@ -1,118 +1,197 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { useMessage } from 'naive-ui'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-import WorkbenchPage from '../components/WorkbenchPage.vue'
-import type { WorkbenchItem } from '../types/workbench'
+import { fetchTeachingOverview, type TeachingOverview } from '../api/teaching'
+import TeachingContextBar from '../components/TeachingContextBar.vue'
+import AdjustmentsPanel from './teaching/AdjustmentsPanel.vue'
+import AssignmentsPanel from './teaching/AssignmentsPanel.vue'
+import ExamsPanel from './teaching/ExamsPanel.vue'
+import LessonPrepPanel from './teaching/LessonPrepPanel.vue'
+import PrintPanel from './teaching/PrintPanel.vue'
+import ResourcesPanel from './teaching/ResourcesPanel.vue'
+import TeachingHome from './teaching/TeachingHome.vue'
+import {
+  TEACHING_VIEWS,
+  errorMessage,
+  type TeachingViewKey,
+} from './teaching/teaching-utils'
 import TimetableWorkbench from './timetable/TimetableWorkbench.vue'
 
-const message = useMessage()
 const route = useRoute()
-const activeView = ref<'overview' | 'timetable'>(route.query.view === 'timetable' ? 'timetable' : 'overview')
+const router = useRouter()
+
+const view = ref<TeachingViewKey>(normalizeView(route.query.view))
+const overview = ref<TeachingOverview | null>(null)
+const loading = ref(true)
+const loadError = ref('')
+
+const headerCopy = computed(() => {
+  switch (view.value) {
+    case 'lesson-prep':
+      return {
+        eyebrow: 'TEACHING · 备课',
+        title: '备课',
+        description: '结构化教案与学期计划，可关联教学资源和学生错题薄弱点。',
+      }
+    case 'assignments':
+      return {
+        eyebrow: 'TEACHING · 作业',
+        title: '作业',
+        description: '登记布置、提交与批改情况；结合班级薄弱点生成分层作业草稿后再人工调整。',
+      }
+    case 'exams':
+      return {
+        eyebrow: 'TEACHING · 考试与学情',
+        title: '考试与学情',
+        description: '成绩导入先预览后提交，区分未录入与 0 分；错题关联教案，学情报告仅作教师内部参考。',
+      }
+    case 'print':
+      return {
+        eyebrow: 'TEACHING · 试卷打印',
+        title: '试卷打印',
+        description: 'A4 纵向或横向、多页输出，支持页眉页脚、学生答题卡与独立答案页。',
+      }
+    case 'adjustments':
+      return {
+        eyebrow: 'TEACHING · 调代课',
+        title: '调代课',
+        description: '人工确认后只影响当天实际安排，不覆盖学校正式周课表。',
+      }
+    case 'resources':
+      return {
+        eyebrow: 'TEACHING · 教学资源',
+        title: '教学资源',
+        description: '整理课件、学案、视频与链接，可收藏、统计使用次数、被备课引用并课堂演示。',
+      }
+    default:
+      return {
+        eyebrow: 'TEACHING · 教学工作台',
+        title: '教学',
+        description: '课表、备课、作业、考试、打印、调代课与资源都在当前窗口内完成。',
+      }
+  }
+})
+
+function normalizeView(raw: unknown): TeachingViewKey {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return typeof value === 'string' && TEACHING_VIEWS.includes(value as TeachingViewKey)
+    ? (value as TeachingViewKey)
+    : 'home'
+}
+
+async function loadOverview(silent = false): Promise<void> {
+  if (!silent) {
+    loading.value = true
+  }
+  try {
+    overview.value = await fetchTeachingOverview()
+    loadError.value = ''
+  } catch (error) {
+    if (!silent || !overview.value) {
+      loadError.value = errorMessage(error)
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+function selectView(key: TeachingViewKey): void {
+  if (view.value !== key) {
+    view.value = key
+  }
+  const query = key === 'home' ? {} : { view: key }
+  void router.replace({ name: 'teaching', query })
+  window.scrollTo(0, 0)
+}
+
+function goHome(): void {
+  selectView('home')
+}
+
+function handleChanged(): void {
+  void loadOverview(true)
+}
 
 watch(
   () => route.query.view,
-  (view) => {
-    if (view === 'timetable') {
-      activeView.value = 'timetable'
+  (raw) => {
+    const next = normalizeView(raw)
+    if (next !== view.value) {
+      view.value = next
+      window.scrollTo(0, 0)
     }
   },
 )
 
-const items: WorkbenchItem[] = [
-  {
-    key: 'timetable',
-    title: '本周课表',
-    description: '个人、班级、年级三种视角，含早测 07:10—07:50 与晚修 19:00—20:30。',
-    icon: 'teaching',
-    emphasized: true,
-    status: '已接入',
-    meta: '课表',
-    action: '打开课表',
-    clickable: true,
-  },
-  {
-    key: 'lesson-prep',
-    title: '备课',
-    description: '结构化教案、学科模板、版本历史，以及关联资源与学生薄弱点。',
-    icon: 'knowledge',
-    status: 'S5',
-    meta: '教学',
-    action: '后续切片接入',
-  },
-  {
-    key: 'assignments',
-    title: '作业',
-    description: '布置、提交情况、批改记录与讲评要点，支持分层作业。',
-    icon: 'application',
-    status: 'S5',
-    meta: '教学',
-    action: '后续切片接入',
-  },
-  {
-    key: 'exams',
-    title: '考试与学情',
-    description: '成绩导入、错题统计、知识点分析与学情概览。',
-    icon: 'growth',
-    status: 'S5',
-    meta: '教学',
-    action: '后续切片接入',
-  },
-  {
-    key: 'print',
-    title: '试卷打印',
-    description: 'A4 纵向或横向、页眉页脚、答题空间、答案页与打印预览。',
-    icon: 'teaching',
-    status: 'S5',
-    meta: '打印',
-    action: '后续切片接入',
-  },
-  {
-    key: 'adjustments',
-    title: '调代课',
-    description: '人工确认并保留变更记录，不自动覆盖学校正式课表。',
-    icon: 'today',
-    status: 'S5',
-    meta: '安排',
-    action: '后续切片接入',
-  },
-  {
-    key: 'resources',
-    title: '教学资源',
-    description: '课件、教案与资源标签，支持课堂演示与备课引用。',
-    icon: 'knowledge',
-    status: 'S5',
-    meta: '资源',
-    action: '后续切片接入',
-  },
-]
-
-function handleSelect(key: string): void {
-  if (key === 'timetable') {
-    activeView.value = 'timetable'
-    window.scrollTo(0, 0)
-    return
-  }
-  const item = items.find((entry) => entry.key === key)
-  message.info(`${item?.title ?? '该功能'}将在后续切片接入`)
-}
-
-function backToOverview(): void {
-  activeView.value = 'overview'
-  window.scrollTo(0, 0)
-}
+onMounted(() => {
+  void loadOverview()
+})
 </script>
 
 <template>
-  <TimetableWorkbench v-if="activeView === 'timetable'" @back="backToOverview" />
-  <WorkbenchPage
-    v-else
-    eyebrow="TEACHING · 教学工作台"
-    title="教学"
-    description="本周教学全貌：课表、备课、作业、考试、试卷打印、调代课与资源。"
-    notice="本周课表已接入：支持导入年级课表与教师课表，查看个人、班级、年级视角并认领早测晚修。"
-    :items="items"
-    @select="handleSelect"
-  />
+  <section class="teaching-workbench">
+    <p v-if="loadError" class="cls-error teaching-load-error" role="alert">
+      <span>{{ loadError }}</span>
+      <button type="button" class="cls-btn ghost small" @click="loadOverview()">重试</button>
+    </p>
+
+    <TimetableWorkbench v-if="view === 'timetable'" @back="goHome" />
+
+    <TeachingHome
+      v-else-if="view === 'home'"
+      :overview="overview"
+      :loading="loading"
+      @select="selectView"
+    />
+
+    <template v-else>
+      <TeachingContextBar
+        :eyebrow="headerCopy.eyebrow"
+        :title="headerCopy.title"
+        :description="headerCopy.description"
+        @back="goHome"
+      />
+
+      <LessonPrepPanel
+        v-if="view === 'lesson-prep'"
+        :classes="overview?.classes ?? []"
+        @changed="handleChanged"
+      />
+      <AssignmentsPanel
+        v-else-if="view === 'assignments'"
+        :classes="overview?.classes ?? []"
+        @changed="handleChanged"
+      />
+      <ExamsPanel
+        v-else-if="view === 'exams'"
+        :classes="overview?.classes ?? []"
+        @changed="handleChanged"
+      />
+      <PrintPanel
+        v-else-if="view === 'print'"
+        :classes="overview?.classes ?? []"
+        @changed="handleChanged"
+      />
+      <AdjustmentsPanel
+        v-else-if="view === 'adjustments'"
+        :classes="overview?.classes ?? []"
+        @changed="handleChanged"
+      />
+      <ResourcesPanel
+        v-else-if="view === 'resources'"
+        @changed="handleChanged"
+      />
+    </template>
+  </section>
 </template>
+
+<style scoped>
+.teaching-workbench {
+  min-width: 0;
+}
+
+.teaching-load-error {
+  margin-bottom: 12px;
+}
+</style>

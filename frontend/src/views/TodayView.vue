@@ -649,6 +649,7 @@ onBeforeUnmount(() => {
           <p class="hero-sub">
             {{ heroSubline }}
             <template v-if="heroSlot.room"> · {{ heroSlot.room }}</template>
+            <template v-if="heroSlot.is_adjusted"> · {{ heroSlot.adjustment_label || '已调整' }}</template>
           </p>
           <div v-if="heroMode === 'current'" class="progress-track hero-progress" aria-label="课堂进度">
             <span :style="{ width: `${heroProgress}%` }"></span>
@@ -679,7 +680,7 @@ onBeforeUnmount(() => {
             v-for="slot in todaySlots"
             :key="slot.id"
             class="plan-row"
-            :class="{ current: currentSlot?.id === slot.id }"
+            :class="{ current: currentSlot?.id === slot.id, adjusted: slot.is_adjusted }"
           >
             <span class="plan-time">
               {{ slot.start_time }}
@@ -688,7 +689,12 @@ onBeforeUnmount(() => {
             <span class="period-chip">{{ slotPeriodLabel(slot) }}</span>
             <span class="plan-main">
               <strong>{{ slot.class_name }}</strong>
-              <small>{{ slot.subject_name }}</small>
+              <small>
+                {{ slot.subject_name }}
+                <em v-if="slot.is_adjusted" class="adjust-tag">
+                  · {{ slot.adjustment_label || '已调整' }}
+                </em>
+              </small>
             </span>
             <span v-if="currentSlot?.id === slot.id" class="now-dot">进行中</span>
           </div>
@@ -1335,6 +1341,14 @@ onBeforeUnmount(() => {
   background: rgba(31, 91, 82, 0.08);
 }
 
+.plan-row.adjusted {
+  background: rgba(185, 122, 46, 0.09);
+}
+
+.plan-row.current.adjusted {
+  background: linear-gradient(90deg, rgba(31, 91, 82, 0.1), rgba(185, 122, 46, 0.12));
+}
+
 .plan-time {
   display: flex;
   flex-direction: column;
@@ -1379,6 +1393,12 @@ onBeforeUnmount(() => {
 .plan-main small {
   color: var(--color-muted);
   font-size: 12.5px;
+}
+
+.adjust-tag {
+  color: #8a5a1f;
+  font-style: normal;
+  font-weight: 700;
 }
 
 .now-dot {

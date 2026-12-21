@@ -51,6 +51,10 @@ export interface TimetableSlot {
   week_pattern: string
   note: string | null
   is_mine: boolean
+  is_adjusted?: boolean
+  adjustment_id?: string | null
+  adjustment_type?: string | null
+  adjustment_label?: string | null
 }
 
 export interface TimetableWeekSummary {

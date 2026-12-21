@@ -437,7 +437,7 @@ async function main() {
     console.log('WIDE_OK')
 
     await clickByText(client, '.back-btn', '返回教学')
-    await waitFor(client, '返回教学首页', 'Boolean(document.querySelector(".workbench-head h1"))')
+    await waitFor(client, '返回教学首页', 'Boolean(document.querySelector(".teaching-home"))')
     console.log('BACK_OK')
 
     console.log('ALL_TIMETABLE_CHECKS_PASSED')

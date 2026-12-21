@@ -8,7 +8,13 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.services.errors import AuthError, ClassError, TimetableError, TodayError
+from app.services.errors import (
+    AuthError,
+    ClassError,
+    TeachingError,
+    TimetableError,
+    TodayError,
+)
 
 
 def create_app() -> FastAPI:
@@ -42,6 +48,10 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(ClassError)
     async def _handle_class_error(_request: Request, exc: ClassError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+    @app.exception_handler(TeachingError)
+    async def _handle_teaching_error(_request: Request, exc: TeachingError) -> JSONResponse:
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
     @app.get("/")

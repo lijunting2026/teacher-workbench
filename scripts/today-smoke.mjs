@@ -480,7 +480,7 @@ async function main() {
       'location.pathname === "/teaching" && location.search.includes("view=timetable") && Boolean(document.querySelector(".timetable-page"))',
     )
     await evaluate(client, 'document.querySelector(".timetable-page .back-btn")?.click()')
-    await waitFor(client, '返回教学总览', 'Boolean(document.querySelector(".workbench-page")) && !document.querySelector(".timetable-page")')
+    await waitFor(client, '返回教学总览', 'Boolean(document.querySelector(".teaching-home")) && !document.querySelector(".timetable-page")')
     console.log('TIMETABLE_LINK_OK')
 
     await cleanupSmokeTodos(client)
