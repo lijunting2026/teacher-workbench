@@ -5,6 +5,8 @@
 
 ## 当前阶段
 
+- 开发状态：v1 已启动，S1「骨架与登录」已通过测试、迁移、构建与双分辨率验收，待你验收
+- 正式工程：`backend/`（FastAPI + SQLite + Alembic）与 `frontend/`（Vue 3 + TypeScript + Pinia + Vue Router + Naive UI）
 - 阶段：框架设计与可交互原型
 - 原型：登录页 `demo/login.html`；桌面可视化主页 `demo/desk/index.html`；工作台 `demo/index.html`
 - 原型状态：7 个一级工作台；登录后默认进入桌面可视化主页（可跳过），支持实物版/漫画版与整理桌面
@@ -47,6 +49,29 @@
 - 知识库与 IMA 适配预留
 - 系统设置、备份、远程访问、AI 配置
 
+## v1 本地开发启动
+
+首次启动按下面三步；完整说明与接口清单见 `backend/README.md`。
+
+```bat
+rem 第 1 步：后端依赖、数据库与默认账号
+cd backend
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m app.cli init
+
+rem 第 2 步：启动后端（127.0.0.1:8010）
+.venv\Scripts\python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8010
+
+rem 第 3 步：新终端启动前端（127.0.0.1:5173）
+cd frontend
+npm install
+npm run dev
+```
+
+默认账号 `teacher`，初始密码 `teacher123`；首次登录后请在「设置」修改密码。登录后进入「今日」，7 个一级工作台可直接切换，刷新保持登录。
+
+
 ## 快速预览原型
 
 - 登录页：`demo/login.html`
@@ -73,6 +98,13 @@ python -m http.server 8765 --bind 127.0.0.1 --directory demo
 教师工作台/
 ├─ README.md
 ├─ AGENTS.md
+├─ backend/            # FastAPI + SQLite + Alembic（S1 骨架）
+│  ├─ app/
+│  ├─ alembic/
+│  └─ tests/
+├─ frontend/           # Vue 3 + TypeScript 正式前端
+│  ├─ src/
+│  └─ public/assets/
 ├─ docs/
 │  ├─ 00-决策记录.md
 │  ├─ 01-总体设计.md
@@ -151,3 +183,5 @@ python -m http.server 8765 --bind 127.0.0.1 --directory demo
 ![材料包编排器](./demo/preview-2026-12-07/application.png)
 
 ![AI 设置](./demo/preview-2026-12-07/settings.png)
+验收脚本：前后端启动后执行 `node scripts/ui-smoke.mjs`，自动检查登录、刷新保持、7 个一级菜单与侧栏收起，并输出截图到 `demo/preview-2026-12-20/`。
+

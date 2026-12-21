@@ -1,0 +1,48 @@
+"""FastAPI 应用入口。"""
+
+from __future__ import annotations
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.router import api_router
+from app.core.config import get_settings
+from app.services.errors import AuthError
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.version,
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(AuthError)
+    async def _handle_auth_error(_request: Request, exc: AuthError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+    @app.get("/")
+    def root() -> dict[str, str]:
+        return {
+            "name": settings.app_name,
+            "version": settings.version,
+            "docs": "/api/docs",
+            "health": f"{settings.api_prefix}/health",
+        }
+
+    app.include_router(api_router, prefix=settings.api_prefix)
+    return app
+
+
+app = create_app()
