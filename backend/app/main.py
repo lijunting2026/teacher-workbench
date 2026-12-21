@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.services.errors import AuthError, TimetableError
+from app.services.errors import AuthError, TimetableError, TodayError
 
 
 def create_app() -> FastAPI:
@@ -34,6 +34,10 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(TimetableError)
     async def _handle_timetable_error(_request: Request, exc: TimetableError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+    @app.exception_handler(TodayError)
+    async def _handle_today_error(_request: Request, exc: TodayError) -> JSONResponse:
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
     @app.get("/")

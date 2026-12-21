@@ -47,6 +47,13 @@ def local_today() -> date:
     return datetime.now(SHANGHAI).date()
 
 
+def local_datetime(value: datetime | None = None) -> datetime:
+    if value is None:
+        return datetime.now(SHANGHAI)
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+    return aware.astimezone(SHANGHAI)
+
+
 def monday_of(day: date) -> date:
     return day - timedelta(days=day.weekday())
 
@@ -902,12 +909,13 @@ def build_week_view(
     target: str | None = None,
     week_start: date | None = None,
     semester_id: str | None = None,
+    now_utc: datetime | None = None,
 ) -> dict[str, Any]:
     if scope not in {"personal", "class", "grade"}:
         raise TimetableError("课表视角必须是 personal、class 或 grade", 400)
     semester = select_semester(db, semester_id)
     version = get_active_version(db, semester)
-    today = local_today()
+    today = local_datetime(now_utc).date()
     week_start_date = monday_of(week_start or today)
     week_end_date = week_start_date + timedelta(days=6)
     semester_monday = monday_of(semester.start_date)
@@ -1067,8 +1075,14 @@ def release_slot(db: Session, *, user: User, slot_id: str) -> dict[str, Any]:
     return _slot_action_response(db, slot, user)
 
 
-def build_today_briefing(db: Session, *, user: User) -> dict[str, Any]:
-    today = local_today()
+def build_today_briefing(
+    db: Session,
+    *,
+    user: User,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    now_local = local_datetime(now_utc)
+    today = now_local.date()
     weekday = today.isoweekday()
     semester = ensure_default_semester(db)
     version = get_active_version(db, semester)
@@ -1110,7 +1124,7 @@ def build_today_briefing(db: Session, *, user: User) -> dict[str, Any]:
         if school_class is None:
             continue
         serialized.append(_slot_dict(slot, school_class, is_mine=True))
-    now_hm = datetime.now(SHANGHAI).strftime("%H:%M")
+    now_hm = now_local.strftime("%H:%M")
     current_slot = next(
         (item for item in serialized if item["start_time"] <= now_hm < item["end_time"]),
         None,

@@ -3,6 +3,9 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AppIcon from '../components/AppIcon.vue'
+import NotificationCenter from '../components/NotificationCenter.vue'
+import StatusCapsule from '../components/StatusCapsule.vue'
+import { usePresence } from '../composables/usePresence'
 import { useAuthStore } from '../stores/auth'
 
 interface NavItem {
@@ -26,6 +29,8 @@ const SIDEBAR_STORAGE_KEY = 'teacherWorkbenchSidebarCollapsed'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+
+usePresence()
 
 const collapsed = ref(localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1')
 const currentTitle = computed(() => route.meta.title ?? '今日')
@@ -112,6 +117,8 @@ async function handleLogout(): Promise<void> {
           <span class="crumb">教师工作台 <span>/</span> <strong>{{ currentTitle }}</strong></span>
         </div>
         <div class="topbar-right">
+          <StatusCapsule />
+          <NotificationCenter />
           <span class="local-pill">本地单机版</span>
           <button class="topbar-user" type="button" title="账号与设置" @click="goTo('settings')">
             {{ auth.user?.display_name || auth.user?.username || '教师' }}
@@ -481,6 +488,10 @@ async function handleLogout(): Promise<void> {
 }
 
 @media (max-width: 1100px) {
+  .topbar-right {
+    gap: 8px;
+  }
+
   .app-shell {
     --sidebar-space: 112px;
   }
@@ -518,6 +529,10 @@ async function handleLogout(): Promise<void> {
 }
 
 @media (max-width: 720px) {
+  .crumb {
+    display: none;
+  }
+
   .app-shell,
   .app-shell.is-collapsed {
     --sidebar-space: 0px;

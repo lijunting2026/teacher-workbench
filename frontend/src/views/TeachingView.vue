@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
+import { useRoute } from 'vue-router'
 
 import WorkbenchPage from '../components/WorkbenchPage.vue'
 import type { WorkbenchItem } from '../types/workbench'
 import TimetableWorkbench from './timetable/TimetableWorkbench.vue'
 
 const message = useMessage()
-const activeView = ref<'overview' | 'timetable'>('overview')
+const route = useRoute()
+const activeView = ref<'overview' | 'timetable'>(route.query.view === 'timetable' ? 'timetable' : 'overview')
+
+watch(
+  () => route.query.view,
+  (view) => {
+    if (view === 'timetable') {
+      activeView.value = 'timetable'
+    }
+  },
+)
 
 const items: WorkbenchItem[] = [
   {
