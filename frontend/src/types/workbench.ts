@@ -8,4 +8,5 @@ export interface WorkbenchItem {
   action?: string
   emphasized?: boolean
   tone?: 'default' | 'weather'
+  clickable?: boolean
 }

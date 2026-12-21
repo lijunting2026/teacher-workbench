@@ -1,6 +1,13 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { useMessage } from 'naive-ui'
+
 import WorkbenchPage from '../components/WorkbenchPage.vue'
 import type { WorkbenchItem } from '../types/workbench'
+import TimetableWorkbench from './timetable/TimetableWorkbench.vue'
+
+const message = useMessage()
+const activeView = ref<'overview' | 'timetable'>('overview')
 
 const items: WorkbenchItem[] = [
   {
@@ -9,9 +16,10 @@ const items: WorkbenchItem[] = [
     description: '个人、班级、年级三种视角，含早测 07:10—07:50 与晚修 19:00—20:30。',
     icon: 'teaching',
     emphasized: true,
-    status: 'S3',
+    status: '已接入',
     meta: '课表',
-    action: '下一批接入',
+    action: '打开课表',
+    clickable: true,
   },
   {
     key: 'lesson-prep',
@@ -68,14 +76,32 @@ const items: WorkbenchItem[] = [
     action: '后续切片接入',
   },
 ]
+
+function handleSelect(key: string): void {
+  if (key === 'timetable') {
+    activeView.value = 'timetable'
+    window.scrollTo(0, 0)
+    return
+  }
+  const item = items.find((entry) => entry.key === key)
+  message.info(`${item?.title ?? '该功能'}将在后续切片接入`)
+}
+
+function backToOverview(): void {
+  activeView.value = 'overview'
+  window.scrollTo(0, 0)
+}
 </script>
 
 <template>
+  <TimetableWorkbench v-if="activeView === 'timetable'" @back="backToOverview" />
   <WorkbenchPage
+    v-else
     eyebrow="TEACHING · 教学工作台"
     title="教学"
     description="本周教学全貌：课表、备课、作业、考试、试卷打印、调代课与资源。"
-    notice="课表与导入排在下一批；本周课表将率先支持早测与晚修。"
+    notice="本周课表已接入：支持导入年级课表与教师课表，查看个人、班级、年级视角并认领早测晚修。"
     :items="items"
+    @select="handleSelect"
   />
 </template>

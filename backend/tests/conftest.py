@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Generator
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,10 +13,12 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core.security import hash_password
+from app.core.config import get_settings
 from app.db import session as db_session_module
 from app.db.base import Base
 from app.main import create_app
 from app.models import User
+from app.services import timetable_service
 
 
 @pytest.fixture()
@@ -32,8 +36,14 @@ def session_factory() -> Generator[sessionmaker[Session], None, None]:
 
 
 @pytest.fixture()
-def client(session_factory: sessionmaker[Session]) -> Generator[TestClient, None, None]:
+def client(
+    session_factory: sessionmaker[Session],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> Generator[TestClient, None, None]:
     app = create_app()
+    settings = replace(get_settings(), data_dir=tmp_path)
+    monkeypatch.setattr(timetable_service, "get_settings", lambda: settings)
 
     def override_get_db():
         db = session_factory()

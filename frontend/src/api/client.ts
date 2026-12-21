@@ -12,7 +12,13 @@ export class ApiError extends Error {
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
-  if (options.body !== undefined && !headers.has('Content-Type')) {
+  const isRawBody =
+    typeof FormData !== 'undefined' &&
+    (options.body instanceof FormData ||
+      options.body instanceof Blob ||
+      options.body instanceof ArrayBuffer ||
+      options.body instanceof URLSearchParams)
+  if (options.body !== undefined && !isRawBody && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 

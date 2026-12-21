@@ -87,6 +87,15 @@
   box-shadow: var(--shadow-soft);
 }
 
+.work-item.is-clickable {
+  cursor: pointer;
+}
+
+.work-item.is-clickable:focus-visible {
+  outline: 2px solid var(--color-primary-2);
+  outline-offset: 2px;
+}
+
 .work-item.is-emphasized {
   border-color: #d6c3a0;
   background: linear-gradient(160deg, rgba(255, 253, 248, 0.96), rgba(245, 234, 213, 0.72));

@@ -2,6 +2,8 @@
 import AppIcon from './AppIcon.vue'
 import type { WorkbenchItem } from '../types/workbench'
 
+const emit = defineEmits<{ (event: 'select', key: string): void }>()
+
 withDefaults(
   defineProps<{
     eyebrow: string
@@ -12,6 +14,12 @@ withDefaults(
   }>(),
   { notice: '' },
 )
+
+function handleSelect(item: WorkbenchItem): void {
+  if (item.clickable) {
+    emit('select', item.key)
+  }
+}
 </script>
 
 <template>
@@ -31,7 +39,15 @@ withDefaults(
         v-for="item in items"
         :key="item.key"
         class="work-item"
-        :class="[item.tone === 'weather' ? 'tone-weather' : '', { 'is-emphasized': item.emphasized }]"
+        :class="[
+          item.tone === 'weather' ? 'tone-weather' : '',
+          { 'is-emphasized': item.emphasized, 'is-clickable': item.clickable },
+        ]"
+        :role="item.clickable ? 'button' : undefined"
+        :tabindex="item.clickable ? 0 : undefined"
+        @click="handleSelect(item)"
+        @keydown.enter="handleSelect(item)"
+        @keydown.space.prevent="handleSelect(item)"
       >
         <div class="work-item-head">
           <span class="work-item-icon"><AppIcon :name="item.icon ?? 'dot'" :size="19" /></span>
