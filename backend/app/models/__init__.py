@@ -1,5 +1,14 @@
 """ORM 模型导出，供 Alembic 与应用共享。"""
 
+from app.models.classroom import (
+    ClassWeeklyReport,
+    ClassroomLayout,
+    FamilyContactRecord,
+    SeatAssignment,
+    SeatChangeLog,
+    Student,
+    StudentTimelineRecord,
+)
 from app.models.session import UserSession
 from app.models.today import (
     HydrationLog,
@@ -24,11 +33,18 @@ from app.models.timetable import (
 from app.models.user import User
 
 __all__ = [
+    "ClassWeeklyReport",
+    "ClassroomLayout",
+    "FamilyContactRecord",
     "HydrationLog",
     "InboxItem",
     "Notification",
     "SchoolClass",
+    "SeatAssignment",
+    "SeatChangeLog",
     "Semester",
+    "Student",
+    "StudentTimelineRecord",
     "TeacherStatus",
     "TimetableChange",
     "TimetableImportBatch",

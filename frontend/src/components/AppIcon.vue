@@ -131,6 +131,31 @@ withDefaults(
     <template v-else-if="name === 'chevron-right'">
       <path d="M9.5 6l6 6-6 6" />
     </template>
+    <template v-else-if="name === 'seat'">
+      <rect x="4" y="5" width="6" height="5" rx="1.6" />
+      <rect x="14" y="5" width="6" height="5" rx="1.6" />
+      <rect x="4" y="14" width="6" height="5" rx="1.6" />
+      <rect x="14" y="14" width="6" height="5" rx="1.6" />
+    </template>
+    <template v-else-if="name === 'print'">
+      <path d="M7 8V4h10v4" />
+      <path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" />
+      <rect x="7" y="14" width="10" height="6" rx="1" />
+    </template>
+    <template v-else-if="name === 'projector'">
+      <rect x="3.5" y="4.5" width="17" height="11" rx="2" />
+      <path d="M12 15.5V20M8 20h8M8 9.5h8M8 12h5" />
+    </template>
+    <template v-else-if="name === 'chat'">
+      <path d="M4 5.5h16A1.5 1.5 0 0 1 21.5 7v8a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 15V7A1.5 1.5 0 0 1 4 5.5Z" />
+    </template>
+    <template v-else-if="name === 'edit'">
+      <path d="M4 20h4L18.5 9.5l-4-4L4 16v4Z" />
+      <path d="m13 7 4 4" />
+    </template>
+    <template v-else-if="name === 'download'">
+      <path d="M12 4v11M7.5 11.5 12 16l4.5-4.5M5 20h14" />
+    </template>
     <template v-else>
       <circle cx="12" cy="12" r="3" />
     </template>

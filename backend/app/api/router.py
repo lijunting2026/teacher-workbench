@@ -2,8 +2,17 @@
 
 from fastapi import APIRouter
 
-from app.api.routes import auth, health, timetable
-from app.api.routes import notifications, status, today, weather, wellness
+from app.api.routes import (
+    auth,
+    classroom,
+    health,
+    notifications,
+    status,
+    timetable,
+    today,
+    weather,
+    wellness,
+)
 
 api_router = APIRouter()
 api_router.include_router(health.router)
@@ -14,3 +23,4 @@ api_router.include_router(wellness.router)
 api_router.include_router(weather.router)
 api_router.include_router(notifications.router)
 api_router.include_router(today.router)
+api_router.include_router(classroom.router)
