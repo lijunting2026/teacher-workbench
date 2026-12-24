@@ -5,6 +5,9 @@ from fastapi import APIRouter
 from app.api.routes import (
     auth,
     classroom,
+    evaluation,
+    grading,
+    growth,
     health,
     notifications,
     status,
@@ -26,3 +29,6 @@ api_router.include_router(notifications.router)
 api_router.include_router(today.router)
 api_router.include_router(classroom.router)
 api_router.include_router(teaching.router)
+api_router.include_router(grading.router)
+api_router.include_router(evaluation.router)
+api_router.include_router(growth.router)

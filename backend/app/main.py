@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.services.errors import (
     AuthError,
     ClassError,
+    GrowthError,
     TeachingError,
     TimetableError,
     TodayError,
@@ -52,6 +53,10 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(TeachingError)
     async def _handle_teaching_error(_request: Request, exc: TeachingError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+    @app.exception_handler(GrowthError)
+    async def _handle_growth_error(_request: Request, exc: GrowthError) -> JSONResponse:
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
     @app.get("/")

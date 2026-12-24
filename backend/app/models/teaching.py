@@ -452,3 +452,321 @@ class TeachingAdjustment(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+
+class AssessmentPaper(Base):
+    __tablename__ = "assessment_papers"
+    __table_args__ = (
+        Index("ix_assessment_papers_owner_date", "owner_id", "paper_date"),
+        Index("ix_assessment_papers_owner_class", "owner_id", "class_id"),
+        Index("ix_assessment_papers_owner_type", "owner_id", "paper_type"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    exam_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("exams.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    assignment_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("assignments.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    paper_type: Mapped[str] = mapped_column(String(16), nullable=False, default="exam")
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    paper_date: Mapped[date] = mapped_column(Date, nullable=False)
+    full_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    pass_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    wrong_threshold: Mapped[float] = mapped_column(Float, nullable=False, default=0.6)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class AssessmentQuestion(Base):
+    __tablename__ = "assessment_questions"
+    __table_args__ = (
+        Index("ix_assessment_questions_owner_paper", "owner_id", "paper_id"),
+        Index("ix_assessment_questions_paper_sequence", "paper_id", "sequence"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    paper_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("assessment_papers.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    question_no: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    question_type: Mapped[str] = mapped_column(String(24), nullable=False, default="choice")
+    prompt: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    options_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    answer: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    sub_scores: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    multi_rule: Mapped[str] = mapped_column(String(16), nullable=False, default="half")
+    blank_rule: Mapped[str] = mapped_column(String(16), nullable=False, default="each")
+    blank_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    partial_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    knowledge_points_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    difficulty: Mapped[str] = mapped_column(String(16), nullable=False, default="medium")
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class GradingRecord(Base):
+    __tablename__ = "grading_records"
+    __table_args__ = (
+        Index("ix_grading_records_owner_paper", "owner_id", "paper_id"),
+        Index("ix_grading_records_paper_student", "paper_id", "student_id"),
+        Index("ix_grading_records_owner_student", "owner_id", "student_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    paper_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("assessment_papers.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    student_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("students.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    student_no: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    student_name: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="manual")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="confirmed")
+    total_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    graded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class AssignmentSubmission(Base):
+    __tablename__ = "assignment_submissions"
+    __table_args__ = (
+        Index(
+            "ix_assignment_submissions_owner_assignment",
+            "owner_id",
+            "assignment_id",
+        ),
+        Index(
+            "ix_assignment_submissions_assignment_student",
+            "assignment_id",
+            "student_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    assignment_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("assignments.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    student_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("students.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    student_no: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    student_name: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="unsubmitted")
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    grading_record_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("grading_records.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class KnowledgePoint(Base):
+    __tablename__ = "knowledge_points"
+    __table_args__ = (
+        UniqueConstraint(
+            "owner_id",
+            "subject_name",
+            "name",
+            name="uq_knowledge_points_owner_subject_name",
+        ),
+        Index("ix_knowledge_points_owner_parent", "owner_id", "parent_id"),
+        Index("ix_knowledge_points_owner_subject", "owner_id", "subject_name"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    parent_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("knowledge_points.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class KnowledgePointAlias(Base):
+    __tablename__ = "knowledge_point_aliases"
+    __table_args__ = (
+        UniqueConstraint(
+            "owner_id",
+            "subject_name",
+            "alias_key",
+            name="uq_knowledge_point_alias_owner_subject_key",
+        ),
+        Index("ix_knowledge_point_aliases_owner_point", "owner_id", "knowledge_point_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    knowledge_point_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("knowledge_points.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    alias: Mapped[str] = mapped_column(String(120), nullable=False)
+    alias_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+
+
+class GradingItem(Base):
+    __tablename__ = "grading_items"
+    __table_args__ = (
+        UniqueConstraint(
+            "record_id",
+            "question_id",
+            name="uq_grading_item_record_question",
+        ),
+        Index("ix_grading_items_owner_record", "owner_id", "record_id"),
+        Index("ix_grading_items_question", "question_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    record_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("grading_records.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    question_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("assessment_questions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    student_answer: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    normalized_answer: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    awarded_parts_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    full_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    is_full_mark: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_wrong: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_blank: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    needs_grading: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    detail: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    graded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )

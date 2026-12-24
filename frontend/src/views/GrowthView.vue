@@ -1,63 +1,191 @@
 <script setup lang="ts">
-import WorkbenchPage from '../components/WorkbenchPage.vue'
-import type { WorkbenchItem } from '../types/workbench'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-const items: WorkbenchItem[] = [
-  {
-    key: 'overview',
-    title: '档案概览',
-    description: '证书数量、待核验、证据缺口和最近更新，一屏看清。',
-    icon: 'growth',
-    emphasized: true,
-    status: 'S6',
-    meta: '成长档案',
-    action: '后续切片接入',
+import { fetchGrowthOverview, type GrowthOverview } from '../api/growth'
+import GrowthContextBar from '../components/GrowthContextBar.vue'
+import ActivitiesPanel from './growth/ActivitiesPanel.vue'
+import GrowthHome from './growth/GrowthHome.vue'
+import RecordsPanel from './growth/RecordsPanel.vue'
+import ReflectionsPanel from './growth/ReflectionsPanel.vue'
+import SummariesPanel from './growth/SummariesPanel.vue'
+import {
+  GROWTH_VIEWS,
+  errorMessage,
+  type GrowthViewKey,
+  type GrowthWorkKey,
+} from './growth/growth-utils'
+
+const route = useRoute()
+const router = useRouter()
+
+const view = ref<GrowthViewKey>(normalizeView(route.query.view))
+const overview = ref<GrowthOverview | null>(null)
+const loading = ref(true)
+const loadError = ref('')
+const focusReminders = ref(false)
+
+const headerCopy = computed(() => {
+  switch (view.value) {
+    case 'records':
+      return {
+        eyebrow: 'GROWTH · 成长档案',
+        title: '成长档案',
+        description:
+          '证书、荣誉、培训、听课、公开课与课题；到期前 90 天开始提醒，核验状态与佐证材料一目了然。',
+      }
+    case 'activities':
+      return {
+        eyebrow: 'GROWTH · 教育活动',
+        title: '教育活动',
+        description:
+          '记录主题班会、实践活动、志愿服务与讲座，说明本人角色，并保存过程图片作为佐证。',
+      }
+    case 'summaries':
+      return {
+        eyebrow: 'GROWTH · 工作总结',
+        title: '工作总结',
+        description:
+          '按月度、季度、年度、学期或自定义区间汇总真实记录，每条可回溯来源；事实版不依赖 AI，可导出 DOCX / PDF。',
+      }
+    case 'reflection':
+      return {
+        eyebrow: 'GROWTH · 课后复盘',
+        title: '课后复盘',
+        description:
+          '一节课后用一句话记下顺利、卡点、下次调整；任填一项即可，不强制，随时可以跳过。',
+      }
+    default:
+      return {
+        eyebrow: 'GROWTH · 成长工作台',
+        title: '成长',
+        description: '平时记，月末能出总结，申报能取用。',
+      }
+  }
+})
+
+function normalizeView(raw: unknown): GrowthViewKey {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return typeof value === 'string' && GROWTH_VIEWS.includes(value as GrowthViewKey)
+    ? (value as GrowthViewKey)
+    : 'home'
+}
+
+async function loadOverview(silent = false): Promise<void> {
+  if (!silent) {
+    loading.value = true
+  }
+  try {
+    overview.value = await fetchGrowthOverview()
+    loadError.value = ''
+  } catch (error) {
+    if (!silent || !overview.value) {
+      loadError.value = errorMessage(error)
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+function selectView(key: GrowthViewKey): void {
+  if (view.value !== key) {
+    view.value = key
+  }
+  const query = key === 'home' ? {} : { view: key }
+  void router.replace({ name: 'growth', query })
+  window.scrollTo(0, 0)
+}
+
+function selectWork(key: GrowthWorkKey): void {
+  if (key === 'reminders') {
+    focusReminders.value = true
+    selectView('records')
+    return
+  }
+  selectView(key)
+}
+
+function goHome(): void {
+  focusReminders.value = false
+  selectView('home')
+}
+
+function handleRemindersShown(): void {
+  focusReminders.value = false
+}
+
+function handleChanged(): void {
+  void loadOverview(true)
+}
+
+watch(
+  () => route.query.view,
+  (raw) => {
+    const next = normalizeView(raw)
+    if (next !== view.value) {
+      focusReminders.value = false
+      view.value = next
+      window.scrollTo(0, 0)
+    }
   },
-  {
-    key: 'certificates',
-    title: '证书',
-    description: '证书、荣誉与培训记录入库，支持附件、标签与有效期。',
-    icon: 'application',
-    status: 'S6',
-    meta: '档案',
-    action: '后续切片接入',
-  },
-  {
-    key: 'activities',
-    title: '教育活动',
-    description: '活动记录与过程性图片，关联到证书和申报材料。',
-    icon: 'today',
-    status: 'S6',
-    meta: '活动',
-    action: '后续切片接入',
-  },
-  {
-    key: 'summaries',
-    title: '工作总结',
-    description: '月度、季度、年度与学期总结，事实版 + 可选 AI 润色与证据链。',
-    icon: 'knowledge',
-    status: 'S6',
-    meta: '总结',
-    action: '后续切片接入',
-  },
-  {
-    key: 'reflection',
-    title: '课后复盘',
-    description: '一句话记下顺利、卡点与下次调整，可跳过。',
-    icon: 'teaching',
-    status: 'S6',
-    meta: '轻量记录',
-    action: '后续切片接入',
-  },
-]
+)
+
+onMounted(() => {
+  void loadOverview()
+})
 </script>
 
 <template>
-  <WorkbenchPage
-    eyebrow="GROWTH · 成长工作台"
-    title="成长"
-    description="平时记，月末能出总结，申报能取用。"
-    notice="工作总结首版先做月度事实版，不依赖 AI，每条内容可追溯来源。"
-    :items="items"
-  />
+  <section class="growth-workbench">
+    <p v-if="loadError" class="cls-error growth-load-error" role="alert">
+      <span>{{ loadError }}</span>
+      <button type="button" class="cls-btn ghost small" @click="loadOverview()">重试</button>
+    </p>
+
+    <GrowthHome
+      v-if="view === 'home'"
+      :overview="overview"
+      :loading="loading"
+      @select="selectWork"
+    />
+
+    <template v-else>
+      <GrowthContextBar
+        :eyebrow="headerCopy.eyebrow"
+        :title="headerCopy.title"
+        :description="headerCopy.description"
+        @back="goHome"
+      />
+
+      <RecordsPanel
+        v-if="view === 'records'"
+        :focus-reminders="focusReminders"
+        @changed="handleChanged"
+        @reminders-shown="handleRemindersShown"
+      />
+      <ActivitiesPanel
+        v-else-if="view === 'activities'"
+        @changed="handleChanged"
+      />
+      <SummariesPanel
+        v-else-if="view === 'summaries'"
+        @changed="handleChanged"
+      />
+      <ReflectionsPanel
+        v-else-if="view === 'reflection'"
+        :classes="overview?.classes ?? []"
+        @changed="handleChanged"
+      />
+    </template>
+  </section>
 </template>
+
+<style scoped>
+.growth-workbench {
+  min-width: 0;
+}
+
+.growth-load-error {
+  margin-bottom: 12px;
+}
+</style>

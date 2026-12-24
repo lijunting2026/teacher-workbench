@@ -346,6 +346,282 @@ export interface ExamScoreCommit {
   issues: string[]
 }
 
+export type AssessmentPaperType = 'exam' | 'homework' | 'practice'
+export type AssessmentQuestionType = 'choice' | 'multi' | 'judge' | 'blank' | 'fill' | 'solution'
+export type GradingStatus = 'draft' | 'reviewed' | 'confirmed'
+export type GradingSource = 'manual' | 'xlsx' | 'ai'
+export type AssignmentSubmissionStatus = 'unsubmitted' | 'submitted' | 'graded' | 'excellent' | 'needs_correction'
+
+export interface AssessmentPaper {
+  id: string
+  exam_id: string | null
+  exam_name: string | null
+  assignment_id: string | null
+  class_id: string | null
+  class_name: string | null
+  title: string
+  paper_type: AssessmentPaperType
+  subject_name: string
+  paper_date: string
+  full_score: number
+  pass_score: number
+  wrong_threshold: number
+  description: string
+  question_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface AssessmentQuestion {
+  id: string
+  paper_id: string
+  sequence: number
+  question_no: string
+  question_type: AssessmentQuestionType
+  prompt: string
+  options: string[]
+  answer: string
+  score: number
+  sub_scores: string
+  multi_rule: string
+  blank_rule: string
+  blank_count: number
+  partial_score: number | null
+  knowledge_points: string[]
+  difficulty: string
+  explanation: string
+  created_at: string
+  updated_at: string
+}
+
+export interface AssessmentPaperDetail extends AssessmentPaper {
+  questions: AssessmentQuestion[]
+}
+
+export interface AssessmentPaperPayload {
+  exam_id?: string | null
+  assignment_id?: string | null
+  class_id?: string | null
+  title?: string
+  paper_type?: AssessmentPaperType
+  subject_name?: string
+  paper_date?: string | null
+  pass_score?: number | null
+  wrong_threshold?: number
+  description?: string
+}
+
+export interface AssessmentQuestionPayload {
+  sequence?: number
+  question_no?: string
+  question_type?: AssessmentQuestionType
+  prompt?: string
+  options?: string[]
+  answer?: string
+  score?: number
+  sub_scores?: string
+  multi_rule?: string
+  blank_rule?: string
+  blank_count?: number
+  partial_score?: number | null
+  knowledge_points?: string[]
+  difficulty?: string
+  explanation?: string
+}
+
+export interface GradingItemPayload {
+  question_id: string
+  student_answer: string
+  awarded_parts?: number[]
+}
+
+export interface GradingItem {
+  id: string
+  question_id: string
+  question_no: string
+  question_type: string
+  sequence: number
+  student_answer: string
+  normalized_answer: string
+  awarded_parts: number[]
+  score: number
+  full_score: number
+  score_rate: number
+  is_full_mark: boolean
+  is_wrong: boolean
+  is_blank: boolean
+  needs_grading: boolean
+  detail: string
+  graded_at: string | null
+}
+
+export interface GradingRecord {
+  id: string
+  paper_id: string
+  class_id: string | null
+  student_id: string | null
+  student_no: string
+  student_name: string
+  source: GradingSource
+  status: GradingStatus
+  total_score: number
+  full_score: number
+  graded_question_count: number
+  question_count: number
+  needs_grading_count: number
+  wrong_count: number
+  note: string
+  graded_at: string | null
+  created_at: string
+  updated_at: string
+  items: GradingItem[]
+}
+
+export interface GradingRecordUpsertPayload {
+  student_id?: string | null
+  student_no?: string
+  student_name?: string
+  source?: GradingSource
+  status?: GradingStatus
+  note?: string
+  items: GradingItemPayload[]
+}
+
+export interface GradingRecordUpdatePayload {
+  student_id?: string | null
+  student_no?: string
+  student_name?: string
+  status?: GradingStatus
+  note?: string
+  items?: GradingItemPayload[]
+}
+
+export interface GradingWorkbenchStudent {
+  student_id: string
+  student_no: string
+  student_name: string
+  record_id: string | null
+  status: GradingStatus | 'ungraded'
+  source: GradingSource | null
+  total_score: number | null
+  wrong_count: number
+  needs_grading_count: number
+  updated_at: string | null
+}
+
+export interface GradingWorkbenchPending {
+  record_id: string
+  student_id: string | null
+  student_no: string
+  student_name: string
+  source: GradingSource | string
+  status: GradingStatus | string
+  total_score: number
+  wrong_count: number
+  needs_grading_count: number
+  updated_at: string | null
+  reason: string
+}
+
+export interface GradingWorkbenchSummary {
+  total_students: number
+  graded: number
+  ungraded: number
+  draft: number
+  reviewed: number
+  confirmed: number
+  pending_count: number
+  needs_review_count: number
+  all_confirmed: boolean
+  ready_for_import: boolean
+}
+
+export interface GradingWorkbench {
+  paper: AssessmentPaper
+  questions: AssessmentQuestion[]
+  students: GradingWorkbenchStudent[]
+  pending_records: GradingWorkbenchPending[]
+  summary: GradingWorkbenchSummary
+}
+
+export interface GradingConfirmResult {
+  paper_id: string
+  confirmed_count: number
+  skipped_count: number
+  skipped: Array<{ record_id: string; student_name: string; reason: string }>
+  message: string
+}
+
+export interface GradingImportRecordBrief {
+  record_id: string
+  student_name: string
+  status: string
+}
+
+export interface GradingImportExamResult {
+  paper_id: string
+  exam_id: string
+  exam_name: string
+  created_count: number
+  updated_count: number
+  skipped_count: number
+  skipped_records: GradingImportRecordBrief[]
+  recorded_count: number
+  missing_count: number
+  message: string
+}
+
+export interface GradingImportAssignmentResult {
+  paper_id: string
+  assignment_id: string
+  assignment_title: string
+  created_count: number
+  updated_count: number
+  skipped_count: number
+  skipped_records: GradingImportRecordBrief[]
+  submitted_count: number
+  graded_count: number
+  unsubmitted_count: number
+  unsubmitted_students: Array<{ student_id: string | null; student_no: string; student_name: string }>
+  message: string
+}
+
+export interface AssignmentSubmission {
+  id: string
+  assignment_id: string
+  student_id: string | null
+  student_no: string
+  student_name: string
+  status: AssignmentSubmissionStatus
+  score: number | null
+  grading_record_id: string | null
+  note: string
+  created_at: string
+  updated_at: string
+}
+
+export interface AssignmentSubmissionSummary {
+  total_students: number
+  submitted_count: number
+  graded_count: number
+  unsubmitted_count: number
+  excellent_count: number
+  needs_correction_count: number
+}
+
+export interface AssignmentSubmissions {
+  assignment_id: string
+  assignment_title: string
+  summary: AssignmentSubmissionSummary
+  items: AssignmentSubmission[]
+}
+
+export interface AssignmentSubmissionUpdatePayload {
+  status?: AssignmentSubmissionStatus
+  score?: number | null
+  note?: string
+}
+
 export interface PrintQuestion {
   number: string
   question_type: string
@@ -746,4 +1022,165 @@ export function createAdjustment(
     method: 'POST',
     body: JSON.stringify(payload),
   })
+}
+
+export function fetchAssessmentPapers(
+  options: { classId?: string; paperType?: string } = {},
+): Promise<AssessmentPaper[]> {
+  const query = new URLSearchParams()
+  if (options.classId) {
+    query.set('class_id', options.classId)
+  }
+  if (options.paperType) {
+    query.set('paper_type', options.paperType)
+  }
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return apiRequest<AssessmentPaper[]>(`/teaching/assessment-papers${suffix}`)
+}
+
+export function createAssessmentPaper(
+  payload: AssessmentPaperPayload,
+): Promise<AssessmentPaperDetail> {
+  return apiRequest<AssessmentPaperDetail>('/teaching/assessment-papers', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchAssessmentPaperDetail(paperId: string): Promise<AssessmentPaperDetail> {
+  return apiRequest<AssessmentPaperDetail>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}`,
+  )
+}
+
+export function updateAssessmentPaper(
+  paperId: string,
+  payload: AssessmentPaperPayload,
+): Promise<AssessmentPaperDetail> {
+  return apiRequest<AssessmentPaperDetail>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function addAssessmentQuestion(
+  paperId: string,
+  payload: AssessmentQuestionPayload,
+): Promise<AssessmentQuestion> {
+  return apiRequest<AssessmentQuestion>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}/questions`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function updateAssessmentQuestion(
+  paperId: string,
+  questionId: string,
+  payload: AssessmentQuestionPayload,
+): Promise<AssessmentQuestion> {
+  return apiRequest<AssessmentQuestion>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}/questions/${encodeURIComponent(questionId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function fetchGradingWorkbench(paperId: string): Promise<GradingWorkbench> {
+  return apiRequest<GradingWorkbench>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}/grading-workbench`,
+  )
+}
+
+export function fetchGradingRecord(recordId: string): Promise<GradingRecord> {
+  return apiRequest<GradingRecord>(`/teaching/grading-records/${encodeURIComponent(recordId)}`)
+}
+
+export function upsertGradingRecord(
+  paperId: string,
+  payload: GradingRecordUpsertPayload,
+): Promise<GradingRecord> {
+  return apiRequest<GradingRecord>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}/grading-records/upsert`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function updateGradingRecord(
+  recordId: string,
+  payload: GradingRecordUpdatePayload,
+): Promise<GradingRecord> {
+  return apiRequest<GradingRecord>(`/teaching/grading-records/${encodeURIComponent(recordId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function confirmGradingRecords(
+  paperId: string,
+  recordIds?: string[],
+): Promise<GradingConfirmResult> {
+  return apiRequest<GradingConfirmResult>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}/grading-records/confirm`,
+    {
+      method: 'POST',
+      body: JSON.stringify(recordIds?.length ? { record_ids: recordIds } : {}),
+    },
+  )
+}
+
+export function importPaperToExam(
+  paperId: string,
+  examId?: string | null,
+): Promise<GradingImportExamResult> {
+  return apiRequest<GradingImportExamResult>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}/import-to-exam`,
+    {
+      method: 'POST',
+      body: JSON.stringify(examId ? { exam_id: examId } : {}),
+    },
+  )
+}
+
+export function importPaperToAssignment(
+  paperId: string,
+  assignmentId?: string | null,
+): Promise<GradingImportAssignmentResult> {
+  return apiRequest<GradingImportAssignmentResult>(
+    `/teaching/assessment-papers/${encodeURIComponent(paperId)}/import-to-assignment`,
+    {
+      method: 'POST',
+      body: JSON.stringify(assignmentId ? { assignment_id: assignmentId } : {}),
+    },
+  )
+}
+
+export function fetchAssignmentSubmissions(assignmentId: string): Promise<AssignmentSubmissions> {
+  return apiRequest<AssignmentSubmissions>(
+    `/teaching/assignments/${encodeURIComponent(assignmentId)}/submissions`,
+  )
+}
+
+export function updateAssignmentSubmission(
+  assignmentId: string,
+  submissionId: string,
+  payload: AssignmentSubmissionUpdatePayload,
+): Promise<AssignmentSubmission> {
+  return apiRequest<AssignmentSubmission>(
+    `/teaching/assignments/${encodeURIComponent(assignmentId)}/submissions/${encodeURIComponent(submissionId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  )
 }

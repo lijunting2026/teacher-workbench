@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 
 import AppIcon from '../../components/AppIcon.vue'
+import GradingWorkbenchPanel from './GradingWorkbenchPanel.vue'
 import {
   createAssignment,
   fetchAssignments,
@@ -55,6 +56,7 @@ const saving = ref(false)
 const filterStatus = ref('')
 const filterClassId = ref('')
 const modalOpen = ref(false)
+const gradingAssignment = ref<Assignment | null>(null)
 const editingId = ref<string | null>(null)
 const formWrongs = ref<WrongQuestion[]>([])
 const formWrongsLoading = ref(false)
@@ -179,6 +181,19 @@ function closeModal(): void {
   if (!saving.value) {
     modalOpen.value = false
   }
+}
+
+function openGrading(item: Assignment): void {
+  gradingAssignment.value = item
+}
+
+function closeGrading(): void {
+  gradingAssignment.value = null
+}
+
+async function handleGradingChanged(): Promise<void> {
+  await loadAssignments()
+  emit('changed')
 }
 
 function generateLayeredPlan(): void {
@@ -388,9 +403,18 @@ onMounted(() => {
             <span class="resource-name">
               {{ item.resource_title ? `资源：${item.resource_title}` : '未关联教学资源' }}
             </span>
-            <button type="button" class="cls-btn small edit-assignment-btn" @click="openEdit(item)">
-              编辑与批改
-            </button>
+            <div class="assignment-card-actions">
+              <button
+                type="button"
+                class="cls-btn secondary small grading-assignment-btn"
+                @click="openGrading(item)"
+              >
+                批改台
+              </button>
+              <button type="button" class="cls-btn small edit-assignment-btn" @click="openEdit(item)">
+                编辑与批改
+              </button>
+            </div>
           </footer>
         </article>
       </div>
@@ -558,6 +582,40 @@ onMounted(() => {
         </form>
       </div>
     </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="gradingAssignment"
+        class="cls-modal-layer assignment-grading-layer"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="`${gradingAssignment.title} 批改台`"
+      >
+        <div class="cls-modal-backdrop" @click="closeGrading"></div>
+        <div class="cls-modal assignment-grading-modal">
+          <header class="cls-modal-head">
+            <div>
+              <h2>作业批改台 · {{ gradingAssignment.title }}</h2>
+              <p>逐题录入并确认后，可一键导入作业提交状态与未交名单；AI 结果只保留为草稿。</p>
+            </div>
+            <button type="button" class="cls-modal-close" aria-label="关闭" @click="closeGrading">
+              <AppIcon name="close" :size="17" />
+            </button>
+          </header>
+          <div class="cls-modal-body assignment-grading-body">
+            <GradingWorkbenchPanel
+              :key="gradingAssignment.id"
+              :assignment-id="gradingAssignment.id"
+              :assignment-title="gradingAssignment.title"
+              :class-id="gradingAssignment.class_id"
+              :classes="classes"
+              paper-type="homework"
+              @changed="handleGradingChanged"
+            />
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </section>
 </template>
 
@@ -710,6 +768,28 @@ onMounted(() => {
   gap: 9px;
   margin-top: auto;
   padding-top: 12px;
+}
+
+.assignment-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: none;
+}
+
+.assignment-grading-modal {
+  width: min(1180px, 100%);
+  max-height: min(92vh, 960px);
+}
+
+.assignment-grading-body {
+  padding: 12px 18px 18px;
+}
+
+.assignment-grading-body :deep(.grading-workbench) {
+  margin-top: 0;
 }
 
 .resource-name {

@@ -121,7 +121,8 @@ python -m http.server 8765 --bind 127.0.0.1 --directory demo
 │  ├─ 13-贴心助手设计.md
 │  ├─ 14-功能基线-v1.md
 │  ├─ 15-AI开发团队协作规则.md
-│  └─ 16-v1任务板.md
+│  ├─ 16-v1任务板.md
+│  └─ 17-教学评价闭环优化方向.md
 └─ demo/
    ├─ index.html
    ├─ login.html

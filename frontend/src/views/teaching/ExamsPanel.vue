@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 
 import AppIcon from '../../components/AppIcon.vue'
+import GradingWorkbenchPanel from './GradingWorkbenchPanel.vue'
 import { fetchRoster, type Student } from '../../api/classroom'
 import {
   buildLearningReportDraft,
@@ -65,7 +66,7 @@ interface ScoreDraft {
   score: string | number
 }
 
-type DetailTab = 'scores' | 'wrongs' | 'reports'
+type DetailTab = 'scores' | 'grading' | 'wrongs' | 'reports'
 
 const WRONG_QUESTION_TYPES = ['选择题', '填空题', '解答题', '证明题', '应用题']
 
@@ -352,6 +353,11 @@ async function reloadDetail(): Promise<void> {
   if (selectedExamId.value) {
     await selectExam(selectedExamId.value)
   }
+}
+
+async function handleGradingChanged(): Promise<void> {
+  await loadExams(selectedExamId.value ?? undefined)
+  emit('changed')
 }
 
 function openExamCreate(): void {
@@ -854,6 +860,15 @@ onMounted(() => {
                 </button>
                 <button
                   type="button"
+                  class="exam-tab-grading"
+                  :class="{ active: detailTab === 'grading' }"
+                  :aria-selected="detailTab === 'grading'"
+                  @click="detailTab = 'grading'"
+                >
+                  批改台
+                </button>
+                <button
+                  type="button"
                   class="exam-tab-wrongs"
                   :class="{ active: detailTab === 'wrongs' }"
                   :aria-selected="detailTab === 'wrongs'"
@@ -1051,6 +1066,18 @@ onMounted(() => {
                 <strong>还没有成绩记录</strong>
                 <p>可上传 xlsx 成绩表，或先导入班级名册再录入成绩。</p>
               </div>
+            </template>
+
+            <template v-else-if="detailTab === 'grading'">
+              <GradingWorkbenchPanel
+                :exam-id="selectedExam.id"
+                :exam-name="selectedExam.name"
+                :exam-full-score="selectedExam.full_score"
+                :class-id="selectedExam.class_id"
+                :classes="classes"
+                paper-type="exam"
+                @changed="handleGradingChanged"
+              />
             </template>
 
             <template v-else-if="detailTab === 'wrongs'">
