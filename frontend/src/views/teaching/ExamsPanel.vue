@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 
 import AppIcon from '../../components/AppIcon.vue'
+import AttentionPanel from './AttentionPanel.vue'
 import ExamOverviewPanel from './ExamOverviewPanel.vue'
 import GradingWorkbenchPanel from './GradingWorkbenchPanel.vue'
 import { fetchRoster, type Student } from '../../api/classroom'
@@ -67,7 +68,7 @@ interface ScoreDraft {
   score: string | number
 }
 
-type DetailTab = 'scores' | 'grading' | 'overview' | 'wrongs' | 'reports'
+type DetailTab = 'scores' | 'grading' | 'overview' | 'attention' | 'wrongs' | 'reports'
 
 const WRONG_QUESTION_TYPES = ['选择题', '填空题', '解答题', '证明题', '应用题']
 
@@ -884,6 +885,15 @@ onMounted(() => {
                 </button>
                 <button
                   type="button"
+                  class="exam-tab-attention"
+                  :class="{ active: detailTab === 'attention' }"
+                  :aria-selected="detailTab === 'attention'"
+                  @click="detailTab = 'attention'"
+                >
+                  关注目标
+                </button>
+                <button
+                  type="button"
                   class="exam-tab-wrongs"
                   :class="{ active: detailTab === 'wrongs' }"
                   :aria-selected="detailTab === 'wrongs'"
@@ -1097,6 +1107,10 @@ onMounted(() => {
 
             <template v-else-if="detailTab === 'overview'">
               <ExamOverviewPanel :exam-id="selectedExam.id" :refresh-key="overviewRefreshKey" />
+            </template>
+
+            <template v-else-if="detailTab === 'attention'">
+              <AttentionPanel :exam-id="selectedExam.id" :refresh-key="overviewRefreshKey" />
             </template>
 
             <template v-else-if="detailTab === 'wrongs'">

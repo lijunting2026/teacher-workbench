@@ -1412,3 +1412,173 @@ export function fetchStudentEvaluationProfile(
   }
   return apiRequest<StudentProfile>(`/teaching/evaluation/student-profile?${query.toString()}`)
 }
+
+
+export interface AttentionRules {
+  pass_band_percent: number
+  excellent_band_percent: number
+  progress_rank_delta: number
+  regress_rank_delta: number
+  consecutive_regress_exams: number
+  consecutive_regress_total: number
+  multi_fail_window: number
+  multi_fail_count: number
+  multi_subject_fail_count: number
+  subject_bias_percent: number
+  updated_at: string | null
+}
+
+export interface AttentionFlag {
+  code: string
+  label: string
+  level: string
+  detail: string
+}
+
+export interface StudentTarget {
+  id: string
+  student_id: string
+  student_no: string
+  student_name: string
+  class_id: string | null
+  class_name: string | null
+  subject_name: string
+  category: string
+  target_exam_id: string | null
+  target_exam_name: string | null
+  target_score: number | null
+  target_score_rate: number | null
+  focus_subjects: string[]
+  focus_points: string
+  follow_up_cycle: string
+  next_follow_up_on: string | null
+  owner_name: string
+  status: string
+  note: string
+  created_at: string
+  updated_at: string
+}
+
+export interface AttentionExamInfo {
+  id: string
+  name: string
+  subject_name: string
+  exam_date: string
+  class_id: string | null
+  class_name: string | null
+  full_score: number
+  pass_score: number
+  excellent_line: number
+  low_score_line: number
+  recorded_count: number
+  missing_count: number
+}
+
+export interface AttentionExamOption {
+  id: string
+  name: string
+  subject_name: string
+  exam_date: string
+  full_score: number
+  pass_score: number
+  is_current: boolean
+}
+
+export interface AttentionStudent {
+  student_id: string | null
+  student_no: string
+  student_name: string
+  status: string
+  score: number | null
+  score_rate: number | null
+  rank: number | null
+  class_size: number
+  score_rate_change: number | null
+  rank_change: number | null
+  flags: AttentionFlag[]
+  needs_attention: boolean
+  target: StudentTarget | null
+}
+
+export interface AttentionTagCount {
+  code: string
+  label: string
+  count: number
+}
+
+export interface AttentionSummary {
+  student_count: number
+  attention_count: number
+  target_count: number
+  active_target_count: number
+  progress_count: number
+  tag_counts: AttentionTagCount[]
+}
+
+export interface AttentionView {
+  exam: AttentionExamInfo
+  rules: AttentionRules
+  summary: AttentionSummary
+  students: AttentionStudent[]
+  class_exams: AttentionExamOption[]
+  notes: string[]
+}
+
+export interface StudentTargetPayload {
+  category: string
+  target_exam_id: string | null
+  target_score: number | null
+  target_score_rate: number | null
+  focus_subjects: string[]
+  focus_points: string
+  follow_up_cycle: string
+  next_follow_up_on: string | null
+  owner_name: string
+  status: string
+  note: string
+}
+
+export interface StudentTargetCreatePayload extends StudentTargetPayload {
+  student_id: string
+  class_id: string | null
+  subject_name: string
+}
+
+export function fetchAttentionView(examId: string): Promise<AttentionView> {
+  const query = new URLSearchParams({ exam_id: examId })
+  return apiRequest<AttentionView>(`/teaching/evaluation/attention?${query.toString()}`)
+}
+
+export function fetchAttentionRules(): Promise<AttentionRules> {
+  return apiRequest<AttentionRules>('/teaching/evaluation/attention/rules')
+}
+
+export function updateAttentionRules(payload: Partial<AttentionRules>): Promise<AttentionRules> {
+  return apiRequest<AttentionRules>('/teaching/evaluation/attention/rules', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function createStudentTarget(payload: StudentTargetCreatePayload): Promise<StudentTarget> {
+  return apiRequest<StudentTarget>('/teaching/evaluation/targets', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateStudentTarget(
+  targetId: string,
+  payload: Partial<StudentTargetPayload>,
+): Promise<StudentTarget> {
+  return apiRequest<StudentTarget>(`/teaching/evaluation/targets/${encodeURIComponent(targetId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteStudentTarget(targetId: string): Promise<void> {
+  return apiRequest<void>(`/teaching/evaluation/targets/${encodeURIComponent(targetId)}`, {
+    method: 'DELETE',
+  })
+}

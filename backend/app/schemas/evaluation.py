@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -406,3 +407,159 @@ class StudentProfileOut(BaseModel):
 
 
 KnowledgePointTreeNode.model_rebuild()
+
+StudentTargetStatus = Literal["active", "paused", "achieved", "archived"]
+
+
+class AttentionRulesOut(BaseModel):
+    pass_band_percent: float = 5.0
+    excellent_band_percent: float = 5.0
+    progress_rank_delta: int = 3
+    regress_rank_delta: int = 5
+    consecutive_regress_exams: int = 3
+    consecutive_regress_total: int = 5
+    multi_fail_window: int = 3
+    multi_fail_count: int = 2
+    multi_subject_fail_count: int = 2
+    subject_bias_percent: float = 25.0
+    updated_at: datetime | None = None
+
+
+class AttentionRulesUpdateIn(BaseModel):
+    pass_band_percent: float | None = Field(default=None, ge=0, le=50)
+    excellent_band_percent: float | None = Field(default=None, ge=0, le=50)
+    progress_rank_delta: int | None = Field(default=None, ge=1, le=100)
+    regress_rank_delta: int | None = Field(default=None, ge=1, le=100)
+    consecutive_regress_exams: int | None = Field(default=None, ge=2, le=10)
+    consecutive_regress_total: int | None = Field(default=None, ge=1, le=100)
+    multi_fail_window: int | None = Field(default=None, ge=2, le=10)
+    multi_fail_count: int | None = Field(default=None, ge=1, le=10)
+    multi_subject_fail_count: int | None = Field(default=None, ge=1, le=10)
+    subject_bias_percent: float | None = Field(default=None, ge=5, le=60)
+
+
+class AttentionFlagOut(BaseModel):
+    code: str
+    label: str
+    level: str = "info"
+    detail: str = ""
+
+
+class StudentTargetCreateIn(BaseModel):
+    student_id: str = Field(min_length=1)
+    class_id: str | None = None
+    subject_name: str = Field(default="", max_length=80)
+    category: str = Field(default="重点培优", max_length=40)
+    target_exam_id: str | None = None
+    target_score: float | None = Field(default=None, ge=0)
+    target_score_rate: float | None = Field(default=None, ge=0, le=100)
+    focus_subjects: list[str] = Field(default_factory=list)
+    focus_points: str = ""
+    follow_up_cycle: str = Field(default="两周一跟进", max_length=40)
+    next_follow_up_on: date | None = None
+    owner_name: str = Field(default="", max_length=80)
+    status: StudentTargetStatus = "active"
+    note: str = ""
+
+
+class StudentTargetUpdateIn(BaseModel):
+    category: str | None = Field(default=None, min_length=1, max_length=40)
+    target_exam_id: str | None = None
+    target_score: float | None = Field(default=None, ge=0)
+    target_score_rate: float | None = Field(default=None, ge=0, le=100)
+    focus_subjects: list[str] | None = None
+    focus_points: str | None = None
+    follow_up_cycle: str | None = Field(default=None, max_length=40)
+    next_follow_up_on: date | None = None
+    owner_name: str | None = Field(default=None, max_length=80)
+    status: StudentTargetStatus | None = None
+    note: str | None = None
+
+
+class StudentTargetOut(BaseModel):
+    id: str
+    student_id: str
+    student_no: str = ""
+    student_name: str = ""
+    class_id: str | None = None
+    class_name: str | None = None
+    subject_name: str = ""
+    category: str = "重点培优"
+    target_exam_id: str | None = None
+    target_exam_name: str | None = None
+    target_score: float | None = None
+    target_score_rate: float | None = None
+    focus_subjects: list[str] = Field(default_factory=list)
+    focus_points: str = ""
+    follow_up_cycle: str = ""
+    next_follow_up_on: date | None = None
+    owner_name: str = ""
+    status: str = "active"
+    note: str = ""
+    created_at: datetime
+    updated_at: datetime
+
+
+class AttentionExamOut(BaseModel):
+    id: str
+    name: str
+    subject_name: str = ""
+    exam_date: date
+    class_id: str | None = None
+    class_name: str | None = None
+    full_score: float = 0.0
+    pass_score: float = 0.0
+    excellent_line: float = 0.0
+    low_score_line: float = 0.0
+    recorded_count: int = 0
+    missing_count: int = 0
+
+
+class AttentionExamOptionOut(BaseModel):
+    id: str
+    name: str
+    subject_name: str = ""
+    exam_date: date
+    full_score: float = 0.0
+    pass_score: float = 0.0
+    is_current: bool = False
+
+
+class AttentionStudentOut(BaseModel):
+    student_id: str | None = None
+    student_no: str = ""
+    student_name: str = ""
+    status: str = "missing"
+    score: float | None = None
+    score_rate: float | None = None
+    rank: int | None = None
+    class_size: int = 0
+    score_rate_change: float | None = None
+    rank_change: int | None = None
+    flags: list[AttentionFlagOut] = Field(default_factory=list)
+    needs_attention: bool = False
+    target: StudentTargetOut | None = None
+
+
+class AttentionTagCountOut(BaseModel):
+    code: str
+    label: str
+    count: int = 0
+
+
+class AttentionSummaryOut(BaseModel):
+    student_count: int = 0
+    attention_count: int = 0
+    target_count: int = 0
+    active_target_count: int = 0
+    progress_count: int = 0
+    tag_counts: list[AttentionTagCountOut] = Field(default_factory=list)
+
+
+class AttentionViewOut(BaseModel):
+    exam: AttentionExamOut
+    rules: AttentionRulesOut
+    summary: AttentionSummaryOut
+    students: list[AttentionStudentOut] = Field(default_factory=list)
+    class_exams: list[AttentionExamOptionOut] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)

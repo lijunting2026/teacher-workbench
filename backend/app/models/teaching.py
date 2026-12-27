@@ -770,3 +770,97 @@ class GradingItem(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+
+class StudentAttentionRule(Base):
+    """教师自定义的关注规则；每位教师一套，未配置时使用默认阈值。"""
+
+    __tablename__ = "student_attention_rules"
+    __table_args__ = (
+        UniqueConstraint("owner_id", name="uq_student_attention_rules_owner"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    pass_band_percent: Mapped[float] = mapped_column(Float, nullable=False, default=5.0)
+    excellent_band_percent: Mapped[float] = mapped_column(Float, nullable=False, default=5.0)
+    progress_rank_delta: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    regress_rank_delta: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    consecutive_regress_exams: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    consecutive_regress_total: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    multi_fail_window: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    multi_fail_count: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    multi_subject_fail_count: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    subject_bias_percent: Mapped[float] = mapped_column(Float, nullable=False, default=25.0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class StudentTarget(Base):
+    """教师手动设置的目标生；不自动给学生贴标签。"""
+
+    __tablename__ = "student_targets"
+    __table_args__ = (
+        UniqueConstraint(
+            "owner_id",
+            "student_id",
+            "subject_name",
+            name="uq_student_targets_owner_student_subject",
+        ),
+        Index("ix_student_targets_owner_class", "owner_id", "class_id"),
+        Index("ix_student_targets_owner_student", "owner_id", "student_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    student_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("students.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    class_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("school_classes.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    category: Mapped[str] = mapped_column(String(40), nullable=False, default="重点培优")
+    target_exam_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("exams.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    target_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    target_score_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
+    focus_subjects_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    focus_points: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    follow_up_cycle: Mapped[str] = mapped_column(String(40), nullable=False, default="两周一跟进")
+    next_follow_up_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    owner_name: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="active")
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )

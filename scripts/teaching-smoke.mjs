@@ -141,6 +141,7 @@ report_ids = ids(
 adjustment_ids = ids("select id from teaching_adjustments where owner_id = ? and reason like ?", (uid, prefix + "%"))
 
 removed = {}
+removed["student_targets"] = delete_in("student_targets", "student_id", student_ids)
 removed["exam_scores"] = delete_in("exam_scores", "exam_id", exam_ids) + delete_in("exam_scores", "student_id", student_ids)
 removed["wrong_questions"] = delete_in("wrong_questions", "id", wrong_ids)
 removed["learning_reports"] = delete_in("learning_reports", "id", report_ids)
@@ -945,6 +946,185 @@ async function main() {
     await capture(client, 's9-student-profile-1366.png')
     await click(client, '.overview-profile-modal .cls-modal-close')
     await waitFor(client, '关闭学生画像', '!document.querySelector(".overview-profile-modal")')
+
+    // S9-5 关注与目标生：自动标记、规则弹窗、手动目标生与二次确认删除
+    await click(client, '.exam-tab-attention')
+    await waitFor(
+      client,
+      '关注目标页加载',
+      'Boolean(document.querySelector(".attention-panel .attention-metrics")) && !document.querySelector(".attention-panel .cls-loading")',
+    )
+    const attentionState = await evaluate(
+      client,
+      `(() => {
+        const rows = [...document.querySelectorAll('.attention-student-table tbody tr')];
+        return {
+          metrics: [...document.querySelectorAll('.attention-metrics .attention-metric')]
+            .map((item) => item.textContent.replace(/\\s+/g, ' ').trim()),
+          filters: [...document.querySelectorAll('.attention-toolbar .cls-segmented button')]
+            .map((item) => item.textContent.replace(/\\s+/g, ' ').trim()),
+          rows: rows.map((row) => row.textContent.replace(/\\s+/g, ' ').trim()),
+          targetButtons: document.querySelectorAll('.attention-target-btn').length,
+          ruleText: document.querySelector('.attention-rule-line')?.textContent.replace(/\\s+/g, ' ').trim() ?? '',
+          tableScrollable: (() => {
+            const wrap = document.querySelector('.attention-table-wrap');
+            return wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : true;
+          })(),
+          notes: document.querySelectorAll('.attention-notes li').length,
+        };
+      })()`,
+    )
+    console.log('S9_ATTENTION', JSON.stringify(attentionState))
+    if (
+      attentionState.metrics.length !== 4 ||
+      !attentionState.metrics[0].includes('1 / 3') ||
+      !attentionState.metrics[1].includes('目标生0') ||
+      !attentionState.metrics[3].includes('及格 60') ||
+      attentionState.filters.length !== 4 ||
+      !attentionState.filters[0].includes('全部 3') ||
+      !attentionState.filters[1].includes('需关注 1') ||
+      attentionState.rows.length !== 3 ||
+      !attentionState.rows.some((row) => row.includes('李二') && row.includes('低分关注') && row.includes('0')) ||
+      !attentionState.rows.some((row) => row.includes('王三') && row.includes('未录入')) ||
+      attentionState.targetButtons !== 3 ||
+      !attentionState.ruleText.includes('及格临界 ±5%') ||
+      attentionState.tableScrollable ||
+      attentionState.notes !== 3
+    ) {
+      throw new Error(`关注目标展示异常：${JSON.stringify(attentionState)}`)
+    }
+    await assertNoOverflow(client, '关注目标 1366×768')
+    await evaluate(
+      client,
+      `(() => {
+        const panel = document.querySelector('.attention-panel');
+        if (!panel) return;
+        window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 82, behavior: 'instant' });
+      })()`,
+    )
+    await sleep(300)
+    await capture(client, 's9-attention-1366.png')
+
+    await click(client, '.attention-rules-btn')
+    await waitFor(client, '关注规则弹窗', 'Boolean(document.querySelector(".attention-rules-modal"))')
+    const rulesState = await evaluate(
+      client,
+      `(() => {
+        const modal = document.querySelector('.attention-rules-modal');
+        return {
+          fields: modal.querySelectorAll('.attention-form-grid .cls-field').length,
+          passBand: modal.querySelector('.attention-rules-pass-band-input')?.value ?? '',
+          excellentBand: modal.querySelector('.attention-rules-excellent-band-input')?.value ?? '',
+          window: modal.querySelector('.attention-rules-window-input')?.value ?? '',
+          count: modal.querySelector('.attention-rules-count-input')?.value ?? '',
+          hasReset: modal.querySelector('.attention-reset-btn')?.textContent.includes('恢复默认值') ?? false,
+        };
+      })()`,
+    )
+    console.log('S9_ATTENTION_RULES', JSON.stringify(rulesState))
+    if (
+      rulesState.fields !== 10 ||
+      rulesState.passBand !== '5' ||
+      rulesState.excellentBand !== '5' ||
+      rulesState.window !== '3' ||
+      rulesState.count !== '2' ||
+      !rulesState.hasReset
+    ) {
+      throw new Error(`关注规则弹窗异常：${JSON.stringify(rulesState)}`)
+    }
+    await sleep(250)
+    await capture(client, 's9-attention-rules-1366.png')
+    await click(client, '.attention-rules-modal .cls-modal-close')
+    await waitFor(client, '关闭关注规则弹窗', '!document.querySelector(".attention-rules-modal")')
+
+    await clickInNamedRow(
+      client,
+      '.attention-student-table tbody tr',
+      '.attention-student-cell strong',
+      `${PREFIX}李二`,
+      '.attention-target-btn',
+      true,
+    )
+    await waitFor(
+      client,
+      '目标生弹窗',
+      'Boolean(document.querySelector(".attention-target-modal")) && document.querySelector(".attention-target-modal h2")?.textContent.includes("李二")',
+    )
+    const targetExamValue = await evaluate(
+      client,
+      'document.querySelector(".attention-target-exam-select")?.value ?? ""',
+    )
+    if (!targetExamValue) {
+      throw new Error('目标生弹窗未默认选中当前考试')
+    }
+    await setInput(client, '.attention-target-category-input', '稳定及格')
+    await setInput(client, '.attention-target-score-input', '62')
+    await waitFor(
+      client,
+      '目标得分率联动',
+      'document.querySelector(".attention-target-rate-input")?.value === "62"',
+    )
+    await sleep(250)
+    await capture(client, 's9-attention-target-modal-1366.png')
+    await evaluate(client, 'document.querySelector(".attention-target-modal").requestSubmit()')
+    await waitFor(
+      client,
+      '目标生保存',
+      `!document.querySelector('.attention-target-modal') && [...document.querySelectorAll('.attention-student-table tbody tr')].some((row) => row.textContent.includes('李二') && row.textContent.includes('稳定及格')) && [...document.querySelectorAll('.attention-metrics .attention-metric')][1]?.textContent.includes('目标生1')`,
+    )
+    await click(client, '.attention-filter-target')
+    await waitFor(
+      client,
+      '筛选目标生',
+      'document.querySelectorAll(".attention-student-table tbody tr").length === 1 && document.querySelector(".attention-student-table tbody tr")?.textContent.includes("李二")',
+    )
+    await sleep(250)
+    await capture(client, 's9-attention-target-1366.png')
+
+    await click(client, '.attention-target-btn')
+    await waitFor(
+      client,
+      '编辑目标生弹窗',
+      'Boolean(document.querySelector(".attention-target-modal")) && document.querySelector(".attention-target-modal h2")?.textContent.includes("编辑目标生")',
+    )
+    const targetState = await evaluate(
+      client,
+      `(() => {
+        const modal = document.querySelector('.attention-target-modal');
+        return {
+          category: modal.querySelector('.attention-target-category-input')?.value ?? '',
+          score: modal.querySelector('.attention-target-score-input')?.value ?? '',
+          rate: modal.querySelector('.attention-target-rate-input')?.value ?? '',
+        };
+      })()`,
+    )
+    console.log('S9_TARGET', JSON.stringify(targetState))
+    if (targetState.category !== '稳定及格' || targetState.score !== '62' || targetState.rate !== '62') {
+      throw new Error(`目标生回填异常：${JSON.stringify(targetState)}`)
+    }
+    await click(client, '.attention-target-modal .cls-modal-close')
+    await waitFor(client, '关闭目标生弹窗', '!document.querySelector(".attention-target-modal")')
+
+    await click(client, '.attention-target-btn')
+    await waitFor(client, '再次打开目标生弹窗', 'Boolean(document.querySelector(".attention-target-modal"))')
+    await click(client, '.attention-target-delete-btn')
+    await waitFor(
+      client,
+      '目标生删除二次确认',
+      'document.querySelector(".attention-target-delete-btn")?.textContent.includes("再次点击确认删除")',
+    )
+    await click(client, '.attention-target-delete-btn')
+    await waitFor(
+      client,
+      '删除目标生',
+      `!document.querySelector('.attention-target-modal') && [...document.querySelectorAll('.attention-metrics .attention-metric')][1]?.textContent.includes('目标生0')`,
+    )
+    await click(client, '.attention-filter-all')
+    await waitFor(
+      client,
+      '恢复全部关注名单',
+      `document.querySelectorAll('.attention-student-table tbody tr').length === 3 && ![...document.querySelectorAll('.attention-student-table tbody tr')].some((row) => row.textContent.includes('稳定及格'))`,
+    )
 
     // 错题：新增并关联教案
     await click(client, '.exam-tab-wrongs')
