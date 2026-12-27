@@ -864,3 +864,97 @@ class StudentTarget(Base):
         default=utcnow,
         onupdate=utcnow,
     )
+
+
+class QuestionBankItem(Base):
+    """教师本地题库；题目内容以快照保存，供同类题筛选与组题使用。"""
+
+    __tablename__ = "question_bank_items"
+    __table_args__ = (
+        Index("ix_question_bank_items_owner_subject", "owner_id", "subject_name"),
+        Index("ix_question_bank_items_owner_type", "owner_id", "question_type"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    question_type: Mapped[str] = mapped_column(String(24), nullable=False, default="solution")
+    prompt: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    options_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    answer: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    knowledge_points_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    difficulty: Mapped[str] = mapped_column(String(16), nullable=False, default="medium")
+    score: Mapped[float] = mapped_column(Float, nullable=False, default=5.0)
+    source: Mapped[str] = mapped_column(String(24), nullable=False, default="manual")
+    source_question_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("assessment_questions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    tags_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    usage_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+
+class PracticeBasketItem(Base):
+    """练习篮；保存题目快照，题库修改或删除后历史练习内容不变。"""
+
+    __tablename__ = "practice_basket_items"
+    __table_args__ = (
+        Index("ix_practice_basket_items_owner_position", "owner_id", "position"),
+        Index("ix_practice_basket_items_owner_bank", "owner_id", "bank_item_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source_type: Mapped[str] = mapped_column(String(16), nullable=False, default="bank")
+    source_question_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("assessment_questions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    bank_item_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("question_bank_items.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    subject_name: Mapped[str] = mapped_column(String(80), nullable=False, default="数学")
+    question_type: Mapped[str] = mapped_column(String(24), nullable=False, default="solution")
+    prompt: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    options_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    answer: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    knowledge_points_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    difficulty: Mapped[str] = mapped_column(String(16), nullable=False, default="medium")
+    score: Mapped[float] = mapped_column(Float, nullable=False, default=5.0)
+    source_label: Mapped[str] = mapped_column(String(160), nullable=False, default="")
+    match_reason: Mapped[str] = mapped_column(String(240), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=utcnow,
+        onupdate=utcnow,
+    )

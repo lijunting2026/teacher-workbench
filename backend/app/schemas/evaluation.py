@@ -563,3 +563,159 @@ class AttentionViewOut(BaseModel):
     students: list[AttentionStudentOut] = Field(default_factory=list)
     class_exams: list[AttentionExamOptionOut] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+
+
+PracticeDifficulty = Literal["easy", "medium", "hard"]
+PracticeSourceType = Literal["original", "similar", "variant", "bank"]
+
+
+class QuestionBankItemCreateIn(BaseModel):
+    subject_name: str = Field(default="数学", max_length=80)
+    question_type: str = Field(default="solution", max_length=24)
+    prompt: str = Field(min_length=1)
+    options: list[str] = Field(default_factory=list)
+    answer: str = ""
+    explanation: str = ""
+    knowledge_points: list[str] = Field(default_factory=list)
+    difficulty: PracticeDifficulty = "medium"
+    score: float = Field(default=5.0, ge=0, le=1000)
+    source: str = Field(default="manual", max_length=24)
+    source_question_id: str | None = None
+    tags: list[str] = Field(default_factory=list)
+
+
+class QuestionBankItemUpdateIn(BaseModel):
+    subject_name: str | None = Field(default=None, max_length=80)
+    question_type: str | None = Field(default=None, max_length=24)
+    prompt: str | None = None
+    options: list[str] | None = None
+    answer: str | None = None
+    explanation: str | None = None
+    knowledge_points: list[str] | None = None
+    difficulty: PracticeDifficulty | None = None
+    score: float | None = Field(default=None, ge=0, le=1000)
+    tags: list[str] | None = None
+
+
+class QuestionBankItemOut(BaseModel):
+    id: str
+    subject_name: str
+    question_type: str
+    question_type_label: str = ""
+    prompt: str = ""
+    options: list[str] = Field(default_factory=list)
+    answer: str = ""
+    explanation: str = ""
+    knowledge_points: list[str] = Field(default_factory=list)
+    difficulty: str = "medium"
+    difficulty_label: str = ""
+    score: float = 0.0
+    source: str = "manual"
+    source_question_id: str | None = None
+    tags: list[str] = Field(default_factory=list)
+    usage_count: int = 0
+    last_used_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PracticeImportExamIn(BaseModel):
+    exam_id: str = Field(min_length=1)
+
+
+class PracticeImportExamOut(BaseModel):
+    exam_id: str
+    added_count: int = 0
+    skipped_count: int = 0
+    bank_count: int = 0
+    message: str = ""
+
+
+class PracticeBasketAddIn(BaseModel):
+    bank_item_id: str | None = None
+    source_type: Literal["bank", "variant"] = "bank"
+    subject_name: str | None = Field(default=None, max_length=80)
+    source_label: str = Field(default="", max_length=160)
+    question_type: str | None = Field(default=None, max_length=24)
+    prompt: str = ""
+    options: list[str] = Field(default_factory=list)
+    answer: str = ""
+    explanation: str = ""
+    knowledge_points: list[str] = Field(default_factory=list)
+    difficulty: PracticeDifficulty | None = None
+    score: float | None = Field(default=None, ge=0, le=1000)
+
+
+class PracticeBasketItemUpdateIn(BaseModel):
+    position: int | None = Field(default=None, ge=0, le=500)
+    source_label: str | None = Field(default=None, max_length=160)
+    question_type: str | None = Field(default=None, max_length=24)
+    prompt: str | None = None
+    options: list[str] | None = None
+    answer: str | None = None
+    explanation: str | None = None
+    knowledge_points: list[str] | None = None
+    difficulty: PracticeDifficulty | None = None
+    score: float | None = Field(default=None, ge=0, le=1000)
+
+
+class PracticeBasketItemOut(BaseModel):
+    id: str
+    position: int = 0
+    source_type: str
+    source_type_label: str = ""
+    source_question_id: str | None = None
+    bank_item_id: str | None = None
+    subject_name: str = "数学"
+    question_type: str = "solution"
+    question_type_label: str = ""
+    prompt: str = ""
+    options: list[str] = Field(default_factory=list)
+    answer: str = ""
+    explanation: str = ""
+    knowledge_points: list[str] = Field(default_factory=list)
+    difficulty: str = "medium"
+    difficulty_label: str = ""
+    score: float = 0.0
+    source_label: str = ""
+    match_reason: str = ""
+    created_at: datetime
+    updated_at: datetime
+
+
+class PracticeBasketOut(BaseModel):
+    items: list[PracticeBasketItemOut] = Field(default_factory=list)
+    count: int = 0
+    total_score: float = 0.0
+
+
+class PracticeFromWrongIn(BaseModel):
+    question_id: str = Field(min_length=1)
+    exam_id: str | None = None
+    class_id: str | None = None
+    student_id: str | None = None
+    similar_count: int = Field(default=2, ge=0, le=4)
+    include_original: bool = True
+
+
+class PracticeGenerateOut(BaseModel):
+    basket: PracticeBasketOut
+    added_count: int = 0
+    added_items: list[PracticeBasketItemOut] = Field(default_factory=list)
+    skipped_original: bool = False
+    notes: list[str] = Field(default_factory=list)
+
+
+class PracticeToPrintIn(BaseModel):
+    title: str = Field(default="", max_length=160)
+    subject_name: str | None = Field(default=None, max_length=80)
+    class_name: str = Field(default="", max_length=80)
+    exam_date: date | None = None
+    duration_minutes: int | None = Field(default=None, ge=1, le=600)
+    orientation: Literal["portrait", "landscape"] = "portrait"
+    margin_mm: int = Field(default=15, ge=10, le=25)
+    header_text: str = Field(default="", max_length=240)
+    footer_text: str = Field(default="", max_length=240)
+    show_answer_card: bool = False
+    show_answer_page: bool = True
+    answer_card_content: str = ""

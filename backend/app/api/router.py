@@ -10,6 +10,7 @@ from app.api.routes import (
     growth,
     health,
     notifications,
+    practice,
     status,
     timetable,
     teaching,
@@ -31,4 +32,5 @@ api_router.include_router(classroom.router)
 api_router.include_router(teaching.router)
 api_router.include_router(grading.router)
 api_router.include_router(evaluation.router)
+api_router.include_router(practice.router)
 api_router.include_router(growth.router)
