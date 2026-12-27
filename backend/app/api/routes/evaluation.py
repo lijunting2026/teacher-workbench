@@ -12,12 +12,14 @@ from app.db.session import get_db
 from app.models import User
 from app.schemas.evaluation import (
     EvaluationAnalysisOut,
+    ExamEvaluationOverviewOut,
     KnowledgePointCreateIn,
     KnowledgePointOut,
     KnowledgePointTreeNode,
     KnowledgePointUpdateIn,
+    StudentProfileOut,
 )
-from app.services import evaluation_service
+from app.services import comparison_service, evaluation_service
 
 router = APIRouter(prefix="/teaching", tags=["evaluation"])
 
@@ -86,5 +88,35 @@ def get_evaluation_analysis(
         date_to=date_to,
         question_type=question_type,
         paper_type=paper_type,
+        subject_name=subject_name,
+    )
+
+
+@router.get("/evaluation/exam-overview", response_model=ExamEvaluationOverviewOut)
+def get_exam_evaluation_overview(
+    exam_id: str = Query(...),
+    trend_limit: int = Query(default=12, ge=1, le=50),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return comparison_service.build_exam_overview(
+        db,
+        user=user,
+        exam_id=exam_id,
+        trend_limit=trend_limit,
+    )
+
+
+@router.get("/evaluation/student-profile", response_model=StudentProfileOut)
+def get_student_evaluation_profile(
+    student_id: str = Query(...),
+    subject_name: str | None = Query(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    return comparison_service.build_student_profile(
+        db,
+        user=user,
+        student_id=student_id,
         subject_name=subject_name,
     )

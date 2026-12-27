@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 
 import AppIcon from '../../components/AppIcon.vue'
+import ExamOverviewPanel from './ExamOverviewPanel.vue'
 import GradingWorkbenchPanel from './GradingWorkbenchPanel.vue'
 import { fetchRoster, type Student } from '../../api/classroom'
 import {
@@ -66,7 +67,7 @@ interface ScoreDraft {
   score: string | number
 }
 
-type DetailTab = 'scores' | 'grading' | 'wrongs' | 'reports'
+type DetailTab = 'scores' | 'grading' | 'overview' | 'wrongs' | 'reports'
 
 const WRONG_QUESTION_TYPES = ['选择题', '填空题', '解答题', '证明题', '应用题']
 
@@ -88,6 +89,7 @@ const detail = ref<ExamDetail | null>(null)
 const detailLoading = ref(false)
 const detailError = ref('')
 const detailTab = ref<DetailTab>('scores')
+const overviewRefreshKey = ref(0)
 
 const lessons = ref<LessonPlan[]>([])
 const students = ref<Student[]>([])
@@ -357,6 +359,7 @@ async function reloadDetail(): Promise<void> {
 
 async function handleGradingChanged(): Promise<void> {
   await loadExams(selectedExamId.value ?? undefined)
+  overviewRefreshKey.value += 1
   emit('changed')
 }
 
@@ -425,6 +428,7 @@ async function saveExam(): Promise<void> {
       : await createExam(payload)
     examModalOpen.value = false
     await loadExams(saved.id)
+    overviewRefreshKey.value += 1
     message.success(examEditingId.value ? '考试信息已更新' : '考试已创建')
     emit('changed')
   } catch (error) {
@@ -475,6 +479,7 @@ async function saveScore(): Promise<void> {
     scoreModalOpen.value = false
     message.success(payload.status === 'missing' ? '已标记为未录入' : '成绩已更新')
     await Promise.all([reloadDetail(), loadExams(selectedExamId.value)])
+    overviewRefreshKey.value += 1
     emit('changed')
   } catch (error) {
     message.error(errorMessage(error))
@@ -548,6 +553,7 @@ async function commitScores(): Promise<void> {
     uploadSheet.value = ''
     fileInputKey.value += 1
     await Promise.all([reloadDetail(), loadExams(selectedExamId.value)])
+    overviewRefreshKey.value += 1
     emit('changed')
   } catch (error) {
     uploadError.value = errorMessage(error)
@@ -869,6 +875,15 @@ onMounted(() => {
                 </button>
                 <button
                   type="button"
+                  class="exam-tab-overview"
+                  :class="{ active: detailTab === 'overview' }"
+                  :aria-selected="detailTab === 'overview'"
+                  @click="detailTab = 'overview'"
+                >
+                  汇总对比
+                </button>
+                <button
+                  type="button"
                   class="exam-tab-wrongs"
                   :class="{ active: detailTab === 'wrongs' }"
                   :aria-selected="detailTab === 'wrongs'"
@@ -1080,6 +1095,10 @@ onMounted(() => {
               />
             </template>
 
+            <template v-else-if="detailTab === 'overview'">
+              <ExamOverviewPanel :exam-id="selectedExam.id" :refresh-key="overviewRefreshKey" />
+            </template>
+
             <template v-else-if="detailTab === 'wrongs'">
               <div class="section-toolbar">
                 <div>
@@ -1130,7 +1149,7 @@ onMounted(() => {
               </div>
             </template>
 
-            <template v-else>
+            <template v-else-if="detailTab === 'reports'">
               <div class="cls-notice info report-notice">
                 <AppIcon name="document" :size="17" />
                 <span>学情报告仅作教师内部参考，不会自动发送给学生或家长；数据默认只保存在本机。</span>

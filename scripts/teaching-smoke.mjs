@@ -808,6 +808,144 @@ async function main() {
       throw new Error(`成绩导入结果不符合预期：${JSON.stringify(afterImport)}`)
     }
 
+    // S9-4 汇总对比：指标、10 段分布、平行班、学生名册与画像弹窗
+    await click(client, '.exam-tab-overview')
+    await waitFor(
+      client,
+      '汇总对比页加载',
+      'Boolean(document.querySelector(".overview-panel .overview-metrics")) && !document.querySelector(".overview-panel .cls-loading")',
+    )
+    const overviewState = await evaluate(
+      client,
+      `(() => {
+        const metrics = [...document.querySelectorAll('.overview-metrics .overview-metric')]
+          .map((item) => item.textContent.replace(/\\s+/g, ' ').trim());
+        return {
+          metricCount: metrics.length,
+          metrics,
+          bands: document.querySelectorAll('.overview-distribution .overview-band').length,
+          bandTotal: [...document.querySelectorAll('.overview-band-count')]
+            .reduce((sum, item) => sum + Number(item.textContent.trim()), 0),
+          classHeaders: [...document.querySelectorAll('.overview-class-table thead th')]
+            .map((item) => item.textContent.trim()),
+          classRows: [...document.querySelectorAll('.overview-class-table tbody tr')]
+            .map((row) => row.textContent.replace(/\\s+/g, ' ').trim()),
+          classScrollable: (() => {
+            const wrap = document.querySelector('.overview-class-table')?.parentElement;
+            return wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : true;
+          })(),
+          studentRows: [...document.querySelectorAll('.overview-student-table tbody tr')]
+            .map((row) => row.textContent.replace(/\\s+/g, ' ').trim()),
+          studentScrollable: (() => {
+            const wrap = document.querySelector('.overview-student-table')?.parentElement;
+            return wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : true;
+          })(),
+          trendScrollable: (() => {
+            const list = document.querySelector('.overview-trend-list');
+            return list ? list.scrollWidth > list.clientWidth + 1 : true;
+          })(),
+          profileButtons: document.querySelectorAll('.overview-profile-btn').length,
+          bandLabelOverflow: [...document.querySelectorAll('.overview-band')].filter((band) => {
+            const label = band.querySelector('.overview-band-label');
+            return label && label.getBoundingClientRect().width > band.getBoundingClientRect().width + 0.5;
+          }).length,
+          itemEmpty: document.querySelector('.overview-panel')?.innerText.includes('暂无分项得分数据') ?? false,
+        };
+      })()`,
+    )
+    console.log('S9_OVERVIEW', JSON.stringify(overviewState))
+    if (
+      overviewState.metricCount !== 7 ||
+      !overviewState.metrics[0].includes('44') ||
+      !overviewState.metrics[2].includes('50%') ||
+      !overviewState.metrics[6].includes('2 / 1') ||
+      overviewState.bands !== 10 ||
+      overviewState.bandTotal !== 2 ||
+      overviewState.classHeaders[3] !== '得分率' ||
+      overviewState.classHeaders[4] !== '平均分' ||
+      overviewState.classRows.length !== 1 ||
+      !overviewState.classRows[0].includes('当前') ||
+      overviewState.studentRows.length !== 3 ||
+      !overviewState.studentRows.some((row) => row.includes('李二') && row.includes('0')) ||
+      !overviewState.studentRows.some((row) => row.includes('王三') && row.includes('未录入')) ||
+      overviewState.profileButtons !== 3 ||
+      overviewState.bandLabelOverflow !== 0 ||
+      overviewState.classScrollable ||
+      overviewState.studentScrollable ||
+      overviewState.trendScrollable ||
+      !overviewState.itemEmpty
+    ) {
+      throw new Error(`汇总对比展示异常：${JSON.stringify(overviewState)}`)
+    }
+    await assertNoOverflow(client, '考试汇总对比 1366×768')
+    await sleep(3200)
+    await evaluate(
+      client,
+      `(() => {
+        const panel = document.querySelector('.overview-panel');
+        if (!panel) return;
+        window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 82, behavior: 'instant' });
+      })()`,
+    )
+    await sleep(250)
+    await capture(client, 's9-exam-overview-1366.png')
+    await evaluate(
+      client,
+      `(() => {
+        const stack = document.querySelector('.overview-stack');
+        if (!stack) return;
+        window.scrollTo({ top: stack.getBoundingClientRect().top + window.scrollY - 82, behavior: 'instant' });
+      })()`,
+    )
+    await sleep(250)
+    await capture(client, 's9-exam-overview-students-1366.png')
+
+    await clickInNamedRow(
+      client,
+      '.overview-student-table tbody tr',
+      '.overview-student-cell strong',
+      `${PREFIX}李二`,
+      '.overview-profile-btn',
+      true,
+    )
+    await waitFor(
+      client,
+      '学生画像弹窗加载',
+      `Boolean(document.querySelector('.overview-profile-modal')) && document.querySelector('.overview-profile-modal h2')?.textContent.includes('李二') && !document.querySelector('.overview-profile-modal .cls-loading')`,
+    )
+    const profileState = await evaluate(
+      client,
+      `(() => {
+        const modal = document.querySelector('.overview-profile-modal');
+        return {
+          title: modal?.querySelector('h2')?.textContent.trim() ?? '',
+          summary: [...modal.querySelectorAll('.overview-profile-summary .overview-metric')]
+            .map((item) => item.textContent.replace(/\\s+/g, ' ').trim()),
+          historyRows: modal.querySelectorAll('.overview-history-table tbody tr').length,
+          historyScrollable: (() => {
+            const wrap = modal.querySelector('.overview-history-table')?.parentElement;
+            return wrap ? wrap.scrollWidth > wrap.clientWidth + 1 : false;
+          })(),
+          hasEmptyItemTip: modal.innerText.includes('最近一次考试暂无逐题批改数据'),
+        };
+      })()`,
+    )
+    console.log('S9_PROFILE', JSON.stringify(profileState))
+    if (
+      !profileState.title.includes('李二') ||
+      !profileState.summary.some((item) => item.includes('0%')) ||
+      !profileState.summary.some((item) => item.includes('暂无趋势')) ||
+      profileState.historyRows !== 1 ||
+      profileState.historyScrollable ||
+      !profileState.hasEmptyItemTip
+    ) {
+      throw new Error(`学生画像展示异常：${JSON.stringify(profileState)}`)
+    }
+    await sleep(350)
+    await capture(client, 's9-student-profile-1366.png')
+    await click(client, '.overview-profile-modal .cls-modal-close')
+    await waitFor(client, '关闭学生画像', '!document.querySelector(".overview-profile-modal")')
+
     // 错题：新增并关联教案
     await click(client, '.exam-tab-wrongs')
     await waitFor(client, '错题页', 'Boolean(document.querySelector(".add-wrong-btn"))')

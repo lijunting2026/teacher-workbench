@@ -1184,3 +1184,231 @@ export function updateAssignmentSubmission(
     },
   )
 }
+
+export interface DistributionBand {
+  label: string
+  lower: number
+  upper: number
+  count: number
+  rate: number
+  upper_inclusive: boolean
+}
+
+export interface ExamItemScore {
+  question_id: string
+  question_no: string
+  question_type: string
+  prompt: string
+  full_score: number
+  attempts: number
+  average_score: number
+  score_rate: number
+  wrong_rate: number
+}
+
+export interface ExamEvaluationSummary {
+  exam_id: string
+  exam_name: string
+  subject_name: string
+  exam_date: string
+  class_id: string | null
+  class_name: string | null
+  full_score: number
+  pass_score: number
+  excellent_line: number
+  low_score_line: number
+  score_total: number
+  recorded_count: number
+  missing_count: number
+  average: number | null
+  average_score_rate: number | null
+  highest: number | null
+  lowest: number | null
+  std_dev: number | null
+  pass_rate: number | null
+  excellent_rate: number | null
+  low_rate: number | null
+  distribution: DistributionBand[]
+  item_scores: ExamItemScore[]
+  has_paper: boolean
+  paper_id: string | null
+  paper_title: string | null
+  sample_warning: string
+}
+
+export interface ClassComparisonRow {
+  exam_id: string
+  class_id: string | null
+  class_name: string
+  is_current: boolean
+  rank: number | null
+  score_total: number
+  recorded_count: number
+  missing_count: number
+  average: number | null
+  average_score_rate: number | null
+  pass_rate: number | null
+  excellent_rate: number | null
+  low_rate: number | null
+  std_dev: number | null
+  sample_warning: string
+}
+
+export interface ClassComparison {
+  exam_name: string
+  exam_date: string
+  subject_name: string
+  full_score: number
+  pass_score: number
+  class_count: number
+  sample_warning: string
+  rows: ClassComparisonRow[]
+}
+
+export interface ExamTrendPoint {
+  exam_id: string
+  exam_name: string
+  exam_date: string
+  full_score: number
+  recorded_count: number
+  missing_count: number
+  average: number | null
+  average_score_rate: number | null
+  pass_rate: number | null
+  excellent_rate: number | null
+  low_rate: number | null
+  std_dev: number | null
+  class_rank: number | null
+  class_count: number
+}
+
+export interface ExamTrend {
+  class_id: string | null
+  class_name: string | null
+  subject_name: string
+  points: ExamTrendPoint[]
+}
+
+export interface ExamOverviewStudent {
+  student_id: string | null
+  student_no: string
+  student_name: string
+  score: number | null
+  score_rate: number | null
+  status: string
+  source: string
+  rank: number | null
+  previous_exam_id: string | null
+  previous_exam_name: string | null
+  previous_score_rate: number | null
+  score_rate_change: number | null
+  previous_rank: number | null
+  rank_change: number | null
+}
+
+export interface ExamEvaluationOverview {
+  summary: ExamEvaluationSummary
+  classes: ClassComparison
+  trends: ExamTrend
+  students: ExamOverviewStudent[]
+}
+
+export interface StudentProfileExamPoint {
+  exam_id: string
+  exam_name: string
+  exam_date: string
+  full_score: number
+  score: number | null
+  score_rate: number | null
+  class_average: number | null
+  class_rank: number | null
+  class_size: number
+  status: string
+  score_rate_change: number | null
+  rank_change: number | null
+}
+
+export interface StudentProfileItem {
+  question_id: string
+  paper_id: string
+  paper_title: string
+  paper_date: string
+  paper_type: string
+  exam_id: string | null
+  exam_name: string | null
+  question_no: string
+  question_type: string
+  prompt: string
+  full_score: number
+  score: number
+  score_rate: number
+  is_wrong: boolean
+  is_blank: boolean
+  knowledge_points: string[]
+}
+
+export interface StudentProfileHomework {
+  assignment_id: string
+  assignment_title: string
+  subject_name: string
+  assigned_on: string
+  due_on: string | null
+  status: string
+  score: number | null
+  note: string
+}
+
+export interface StudentProfileReport {
+  id: string
+  exam_id: string | null
+  title: string
+  content: string
+  updated_at: string
+}
+
+export interface StudentProfileSummary {
+  subject_name: string
+  exam_count: number
+  latest_score_rate: number | null
+  average_score_rate: number | null
+  latest_class_rank: number | null
+  latest_class_size: number
+  homework_count: number
+  unsubmitted_count: number
+  wrong_count: number
+  trend_label: string
+  trend_delta: number | null
+}
+
+export interface StudentProfile {
+  student_id: string
+  student_no: string
+  student_name: string
+  class_id: string | null
+  class_name: string | null
+  exam_history: StudentProfileExamPoint[]
+  latest_items: StudentProfileItem[]
+  wrong_questions: StudentProfileItem[]
+  homework: StudentProfileHomework[]
+  learning_report: StudentProfileReport | null
+  summary: StudentProfileSummary
+}
+
+export function fetchExamEvaluationOverview(
+  examId: string,
+  trendLimit = 12,
+): Promise<ExamEvaluationOverview> {
+  const query = new URLSearchParams({ exam_id: examId, trend_limit: String(trendLimit) })
+  return apiRequest<ExamEvaluationOverview>(`/teaching/evaluation/exam-overview?${query.toString()}`)
+}
+
+export function fetchStudentEvaluationProfile(
+  studentId: string,
+  subjectName?: string | null,
+): Promise<StudentProfile> {
+  const query = new URLSearchParams({ student_id: studentId })
+  if (subjectName) {
+    query.set('subject_name', subjectName)
+  }
+  return apiRequest<StudentProfile>(`/teaching/evaluation/student-profile?${query.toString()}`)
+}
