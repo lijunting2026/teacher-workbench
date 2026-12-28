@@ -42,8 +42,9 @@ interface AnswerCardPage {
   items: AnswerCardPageItem[]
 }
 
-defineProps<{
+const props = defineProps<{
   classes: TeachingClass[]
+  initialDocumentId?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -363,8 +364,17 @@ watch(
   },
 )
 
+watch(
+  () => props.initialDocumentId,
+  (documentId) => {
+    if (documentId) {
+      void loadDocuments(documentId)
+    }
+  },
+)
+
 onMounted(() => {
-  void loadDocuments()
+  void loadDocuments(props.initialDocumentId ?? undefined)
 })
 
 onBeforeUnmount(() => {

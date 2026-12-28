@@ -1582,3 +1582,333 @@ export function deleteStudentTarget(targetId: string): Promise<void> {
     method: 'DELETE',
   })
 }
+
+export interface EvaluationCommonError {
+  answer: string
+  normalized_answer: string
+  count: number
+  rate: number
+  is_blank: boolean
+}
+
+export interface EvaluationStudentRef {
+  student_id: string | null
+  student_no: string
+  student_name: string
+  score: number
+  full_score: number
+  is_blank: boolean
+}
+
+export interface EvaluationQuestionTypeRow {
+  question_type: string
+  label: string
+  attempts: number
+  wrong_count: number
+  wrong_rate: number
+  score_rate: number
+  question_count: number
+}
+
+export interface EvaluationWrongQuestion {
+  question_id: string
+  paper_id: string
+  paper_title: string
+  paper_type: string
+  subject_name: string
+  paper_date: string
+  exam_id: string | null
+  exam_name: string | null
+  class_id: string | null
+  class_name: string | null
+  question_no: string
+  question_type: string
+  question_type_label: string
+  prompt: string
+  full_score: number
+  knowledge_points: string[]
+  resolved_knowledge_points: string[]
+  attempts: number
+  wrong_count: number
+  wrong_rate: number
+  score_rate: number
+  average_score: number
+  full_mark_count: number
+  blank_count: number
+  common_errors: EvaluationCommonError[]
+  wrong_students: EvaluationStudentRef[]
+}
+
+export interface EvaluationSummaryStats {
+  paper_count: number
+  record_count: number
+  student_count: number
+  question_count: number
+  attempts: number
+  wrong_count: number
+  wrong_rate: number
+  score_rate: number
+  knowledge_point_count: number
+  unmapped_knowledge_point_count: number
+  untagged_attempts: number
+}
+
+export interface EvaluationAnalysis {
+  summary: EvaluationSummaryStats
+  by_question_type: EvaluationQuestionTypeRow[]
+  by_question: EvaluationWrongQuestion[]
+}
+
+export function fetchEvaluationAnalysis(
+  options: { examId?: string; paperId?: string; classId?: string } = {},
+): Promise<EvaluationAnalysis> {
+  const query = new URLSearchParams()
+  if (options.examId) query.set('exam_id', options.examId)
+  if (options.paperId) query.set('paper_id', options.paperId)
+  if (options.classId) query.set('class_id', options.classId)
+  const suffix = query.toString()
+  return apiRequest<EvaluationAnalysis>(
+    `/teaching/evaluation/analysis${suffix ? `?${suffix}` : ''}`,
+  )
+}
+
+export type PracticeDifficulty = 'easy' | 'medium' | 'hard'
+
+export interface QuestionBankItem {
+  id: string
+  subject_name: string
+  question_type: string
+  question_type_label: string
+  prompt: string
+  options: string[]
+  answer: string
+  explanation: string
+  knowledge_points: string[]
+  difficulty: string
+  difficulty_label: string
+  score: number
+  source: string
+  source_question_id: string | null
+  tags: string[]
+  usage_count: number
+  last_used_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface QuestionBankItemPayload {
+  subject_name?: string
+  question_type?: string
+  prompt: string
+  options?: string[]
+  answer?: string
+  explanation?: string
+  knowledge_points?: string[]
+  difficulty?: PracticeDifficulty
+  score?: number
+  source?: string
+  tags?: string[]
+}
+
+export interface PracticeImportExamResult {
+  exam_id: string
+  added_count: number
+  skipped_count: number
+  bank_count: number
+  message: string
+}
+
+export interface PracticeBasketItem {
+  id: string
+  position: number
+  source_type: string
+  source_type_label: string
+  source_question_id: string | null
+  bank_item_id: string | null
+  subject_name: string
+  question_type: string
+  question_type_label: string
+  prompt: string
+  options: string[]
+  answer: string
+  explanation: string
+  knowledge_points: string[]
+  difficulty: string
+  difficulty_label: string
+  score: number
+  source_label: string
+  match_reason: string
+  created_at: string
+  updated_at: string
+}
+
+export interface PracticeBasket {
+  items: PracticeBasketItem[]
+  count: number
+  total_score: number
+}
+
+export interface PracticeBasketAddPayload {
+  bank_item_id?: string
+  source_type?: 'bank' | 'variant'
+  subject_name?: string
+  source_label?: string
+  question_type?: string
+  prompt?: string
+  options?: string[]
+  answer?: string
+  explanation?: string
+  knowledge_points?: string[]
+  difficulty?: PracticeDifficulty
+  score?: number
+}
+
+export interface PracticeBasketItemUpdatePayload {
+  position?: number
+  source_label?: string
+  question_type?: string
+  prompt?: string
+  options?: string[]
+  answer?: string
+  explanation?: string
+  knowledge_points?: string[]
+  difficulty?: PracticeDifficulty
+  score?: number
+}
+
+export interface PracticeGeneratePayload {
+  question_id: string
+  exam_id?: string
+  class_id?: string
+  student_id?: string
+  similar_count?: number
+  include_original?: boolean
+}
+
+export interface PracticeGenerateResult {
+  basket: PracticeBasket
+  added_count: number
+  added_items: PracticeBasketItem[]
+  skipped_original: boolean
+  notes: string[]
+}
+
+export interface PracticeToPrintPayload {
+  title?: string
+  subject_name?: string
+  class_name?: string
+  exam_date?: string | null
+  duration_minutes?: number | null
+  orientation?: 'portrait' | 'landscape'
+  margin_mm?: number
+  header_text?: string
+  footer_text?: string
+  show_answer_card?: boolean
+  show_answer_page?: boolean
+  answer_card_content?: string
+}
+
+export function fetchQuestionBank(
+  options: { subjectName?: string; questionType?: string; keyword?: string } = {},
+): Promise<QuestionBankItem[]> {
+  const query = new URLSearchParams()
+  if (options.subjectName) query.set('subject_name', options.subjectName)
+  if (options.questionType) query.set('question_type', options.questionType)
+  if (options.keyword) query.set('keyword', options.keyword)
+  const suffix = query.toString()
+  return apiRequest<QuestionBankItem[]>(
+    `/teaching/evaluation/practice/bank${suffix ? `?${suffix}` : ''}`,
+  )
+}
+
+export function createQuestionBankItem(
+  payload: QuestionBankItemPayload,
+): Promise<QuestionBankItem> {
+  return apiRequest<QuestionBankItem>('/teaching/evaluation/practice/bank', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateQuestionBankItem(
+  itemId: string,
+  payload: Partial<QuestionBankItemPayload>,
+): Promise<QuestionBankItem> {
+  return apiRequest<QuestionBankItem>(
+    `/teaching/evaluation/practice/bank/${encodeURIComponent(itemId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function deleteQuestionBankItem(itemId: string): Promise<void> {
+  return apiRequest<void>(`/teaching/evaluation/practice/bank/${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
+  })
+}
+
+export function importExamQuestionsToBank(examId: string): Promise<PracticeImportExamResult> {
+  return apiRequest<PracticeImportExamResult>('/teaching/evaluation/practice/bank/import-exam', {
+    method: 'POST',
+    body: JSON.stringify({ exam_id: examId }),
+  })
+}
+
+export function fetchPracticeBasket(): Promise<PracticeBasket> {
+  return apiRequest<PracticeBasket>('/teaching/evaluation/practice/basket')
+}
+
+export function generatePracticeFromWrongQuestion(
+  payload: PracticeGeneratePayload,
+): Promise<PracticeGenerateResult> {
+  return apiRequest<PracticeGenerateResult>('/teaching/evaluation/practice/basket/from-wrong-question', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function addPracticeBasketItem(
+  payload: PracticeBasketAddPayload,
+): Promise<PracticeBasketItem> {
+  return apiRequest<PracticeBasketItem>('/teaching/evaluation/practice/basket/items', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updatePracticeBasketItem(
+  itemId: string,
+  payload: PracticeBasketItemUpdatePayload,
+): Promise<PracticeBasketItem> {
+  return apiRequest<PracticeBasketItem>(
+    `/teaching/evaluation/practice/basket/items/${encodeURIComponent(itemId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function deletePracticeBasketItem(itemId: string): Promise<void> {
+  return apiRequest<void>(
+    `/teaching/evaluation/practice/basket/items/${encodeURIComponent(itemId)}`,
+    { method: 'DELETE' },
+  )
+}
+
+export function clearPracticeBasket(): Promise<void> {
+  return apiRequest<void>('/teaching/evaluation/practice/basket/clear', {
+    method: 'POST',
+  })
+}
+
+export function createPracticePrintDocument(
+  payload: PracticeToPrintPayload,
+): Promise<PrintDocument> {
+  return apiRequest<PrintDocument>('/teaching/evaluation/practice/basket/to-print', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}

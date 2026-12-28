@@ -6,6 +6,7 @@ import AppIcon from '../../components/AppIcon.vue'
 import AttentionPanel from './AttentionPanel.vue'
 import ExamOverviewPanel from './ExamOverviewPanel.vue'
 import GradingWorkbenchPanel from './GradingWorkbenchPanel.vue'
+import PracticePanel from './PracticePanel.vue'
 import { fetchRoster, type Student } from '../../api/classroom'
 import {
   buildLearningReportDraft,
@@ -68,7 +69,7 @@ interface ScoreDraft {
   score: string | number
 }
 
-type DetailTab = 'scores' | 'grading' | 'overview' | 'attention' | 'wrongs' | 'reports'
+type DetailTab = 'scores' | 'grading' | 'overview' | 'attention' | 'wrongs' | 'practice' | 'reports'
 
 const WRONG_QUESTION_TYPES = ['选择题', '填空题', '解答题', '证明题', '应用题']
 
@@ -78,7 +79,12 @@ defineProps<{
 
 const emit = defineEmits<{
   (event: 'changed'): void
+  (event: 'open-print', documentId: string): void
 }>()
+
+function handleOpenPracticePrint(documentId: string): void {
+  emit('open-print', documentId)
+}
 
 const message = useMessage()
 const exams = ref<Exam[]>([])
@@ -903,6 +909,15 @@ onMounted(() => {
                 </button>
                 <button
                   type="button"
+                  class="exam-tab-practice"
+                  :class="{ active: detailTab === 'practice' }"
+                  :aria-selected="detailTab === 'practice'"
+                  @click="detailTab = 'practice'"
+                >
+                  重练
+                </button>
+                <button
+                  type="button"
                   class="exam-tab-reports"
                   :class="{ active: detailTab === 'reports' }"
                   :aria-selected="detailTab === 'reports'"
@@ -1161,6 +1176,15 @@ onMounted(() => {
                 <strong>还没有错题记录</strong>
                 <p>新增错题并关联教案后，备课页会同步显示薄弱点。</p>
               </div>
+            </template>
+
+            <template v-else-if="detailTab === 'practice'">
+              <PracticePanel
+                :exam-id="selectedExam.id"
+                :exam-name="selectedExam.name"
+                @changed="emit('changed')"
+                @open-print="handleOpenPracticePrint"
+              />
             </template>
 
             <template v-else-if="detailTab === 'reports'">

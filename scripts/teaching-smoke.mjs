@@ -139,6 +139,34 @@ report_ids = ids(
     [uid, prefix + "%", *exam_ids, *class_ids] if exam_ids and class_ids else [uid, prefix + "%"],
 )
 adjustment_ids = ids("select id from teaching_adjustments where owner_id = ? and reason like ?", (uid, prefix + "%"))
+paper_ids = ids("select id from assessment_papers where owner_id = ? and title like ?", (uid, prefix + "%"))
+question_ids = ids(
+    "select id from assessment_questions where paper_id in (" + ",".join("?" for _ in paper_ids) + ")"
+    if paper_ids else "select id from assessment_questions where 1 = 0",
+    paper_ids,
+)
+record_ids = ids(
+    "select id from grading_records where paper_id in (" + ",".join("?" for _ in paper_ids) + ")"
+    if paper_ids else "select id from grading_records where 1 = 0",
+    paper_ids,
+)
+bank_ids = ids(
+    "select id from question_bank_items where owner_id = ? and (prompt like ? or source_question_id in (" + ",".join("?" for _ in question_ids) + "))"
+    if question_ids else "select id from question_bank_items where owner_id = ? and prompt like ?",
+    [uid, prefix + "%", *question_ids] if question_ids else [uid, prefix + "%"],
+)
+basket_conds = ["prompt like ?"]
+basket_params = [uid, prefix + "%"]
+if bank_ids:
+    basket_conds.append("bank_item_id in (" + ",".join("?" for _ in bank_ids) + ")")
+    basket_params.extend(bank_ids)
+if question_ids:
+    basket_conds.append("source_question_id in (" + ",".join("?" for _ in question_ids) + ")")
+    basket_params.extend(question_ids)
+basket_ids = ids(
+    "select id from practice_basket_items where owner_id = ? and (" + " or ".join(basket_conds) + ")",
+    basket_params,
+)
 
 removed = {}
 removed["student_targets"] = delete_in("student_targets", "student_id", student_ids)
@@ -153,6 +181,12 @@ removed["resources"] = delete_in("teaching_resources", "id", resource_ids)
 removed["term_plan_items"] = delete_in("term_plan_items", "id", term_ids)
 removed["print_documents"] = delete_in("print_documents", "id", print_ids)
 removed["adjustments"] = delete_in("teaching_adjustments", "id", adjustment_ids)
+removed["practice_basket_items"] = delete_in("practice_basket_items", "id", basket_ids)
+removed["question_bank_items"] = delete_in("question_bank_items", "id", bank_ids)
+removed["grading_items"] = delete_in("grading_items", "record_id", record_ids)
+removed["grading_records"] = delete_in("grading_records", "id", record_ids)
+removed["assessment_questions"] = delete_in("assessment_questions", "id", question_ids)
+removed["assessment_papers"] = delete_in("assessment_papers", "id", paper_ids)
 for table in [
     "classroom_layouts",
     "seat_assignments",
@@ -1211,6 +1245,372 @@ async function main() {
     }
     await capture(client, 's5-exams-scores-1366.png')
     console.log('EXAMS_OK')
+
+    // S9-6 重练：正式错题 → 一键巩固练习 → 练习篮组题 → A4 打印衔接 → 本地题库
+    const practiceSeed = await evaluate(
+      client,
+      `(async () => {
+        const jsonHeaders = { 'Content-Type': 'application/json' }
+        const examList = await (await fetch('/api/v1/teaching/exams', { credentials: 'include' })).json()
+        const exam = examList.find((item) => item.name === ${JSON.stringify(EXAM_NAME)})
+        if (!exam) throw new Error('未找到冒烟考试')
+        const roster = await (await fetch('/api/v1/class/roster?class_id=' + encodeURIComponent(${JSON.stringify(testClassId)}), { credentials: 'include' })).json()
+        const student = roster.students.find((item) => item.name === ${JSON.stringify(PREFIX + '张一')})
+        if (!student) throw new Error('未找到冒烟学生张一')
+        const paperRes = await fetch('/api/v1/teaching/assessment-papers', {
+          method: 'POST',
+          credentials: 'include',
+          headers: jsonHeaders,
+          body: JSON.stringify({
+            exam_id: exam.id,
+            class_id: ${JSON.stringify(testClassId)},
+            title: ${JSON.stringify(PREFIX + '重练试卷')},
+            paper_type: 'exam',
+            subject_name: '数学',
+            paper_date: '2026-10-20',
+            questions: [
+              {
+                question_no: '1',
+                question_type: 'choice',
+                prompt: ${JSON.stringify(PREFIX + '判断函数单调性')},
+                options: ['A. 增', 'B. 减', 'C. 不变', 'D. 无法判断'],
+                answer: 'B',
+                score: 5,
+                knowledge_points: ['函数的单调性'],
+                difficulty: 'medium',
+                explanation: '根据定义判断单调性。',
+              },
+              {
+                question_no: '2',
+                question_type: 'fill',
+                prompt: ${JSON.stringify(PREFIX + '写出单调递增区间')},
+                answer: '(0,+∞)',
+                score: 4,
+                knowledge_points: ['单调性'],
+                difficulty: 'easy',
+              },
+              {
+                question_no: '3',
+                question_type: 'solution',
+                prompt: ${JSON.stringify(PREFIX + '证明函数单调递减')},
+                answer: '略',
+                score: 10,
+                knowledge_points: ['单调性', '导数'],
+                difficulty: 'hard',
+              },
+            ],
+          }),
+        })
+        if (!paperRes.ok) throw new Error('创建重练试卷失败：' + paperRes.status + ' ' + await paperRes.text())
+        const paper = await paperRes.json()
+        const byNo = Object.fromEntries(paper.questions.map((item) => [item.question_no, item]))
+        const recordRes = await fetch('/api/v1/teaching/assessment-papers/' + paper.id + '/grading-records', {
+          method: 'POST',
+          credentials: 'include',
+          headers: jsonHeaders,
+          body: JSON.stringify({
+            student_id: student.id,
+            source: 'manual',
+            status: 'confirmed',
+            items: [
+              { question_id: byNo['1'].id, student_answer: 'A' },
+              { question_id: byNo['2'].id, student_answer: 'x<0' },
+            ],
+          }),
+        })
+        if (!recordRes.ok) throw new Error('创建正式错题失败：' + recordRes.status + ' ' + await recordRes.text())
+        const bankItems = [
+          {
+            subject_name: '数学',
+            question_type: 'choice',
+            prompt: ${JSON.stringify(PREFIX + '题库同类函数单调性选择题甲')},
+            options: ['A. 增', 'B. 减', 'C. 不变', 'D. 其他'],
+            answer: 'A',
+            explanation: '利用定义判断。',
+            knowledge_points: ['函数的单调性'],
+            difficulty: 'medium',
+            score: 5,
+            source: 'manual',
+          },
+          {
+            subject_name: '数学',
+            question_type: 'choice',
+            prompt: ${JSON.stringify(PREFIX + '题库同类函数单调性选择题乙')},
+            options: ['A. 1', 'B. 2', 'C. 3', 'D. 4'],
+            answer: 'B',
+            explanation: '代入验证。',
+            knowledge_points: ['函数的单调性'],
+            difficulty: 'medium',
+            score: 5,
+            source: 'manual',
+          },
+          {
+            subject_name: '数学',
+            question_type: 'fill',
+            prompt: ${JSON.stringify(PREFIX + '题库单调性填空题')},
+            answer: '(0,+∞)',
+            explanation: '观察定义域。',
+            knowledge_points: ['单调性'],
+            difficulty: 'easy',
+            score: 4,
+            source: 'manual',
+          },
+        ]
+        for (const item of bankItems) {
+          const res = await fetch('/api/v1/teaching/evaluation/practice/bank', {
+            method: 'POST',
+            credentials: 'include',
+            headers: jsonHeaders,
+            body: JSON.stringify(item),
+          })
+          if (!res.ok) throw new Error('创建题库题目失败：' + res.status + ' ' + await res.text())
+        }
+        return { paperId: paper.id, examId: exam.id, questionId: byNo['1'].id }
+      })()`,
+    )
+    console.log('S9_PRACTICE_SEED', JSON.stringify(practiceSeed))
+
+    await click(client, '.exam-tab-practice')
+    await waitFor(
+      client,
+      '重练面板加载',
+      'Boolean(document.querySelector(".practice-panel .practice-metrics")) && !document.querySelector(".practice-panel .cls-loading") && Boolean(document.querySelector(".practice-wrong-card")) && document.querySelectorAll(".practice-bank-item").length === 3',
+    )
+    const practiceInitial = await evaluate(
+      client,
+      `(() => ({
+        wrongCards: document.querySelectorAll('.practice-wrong-card').length,
+        bankItems: document.querySelectorAll('.practice-bank-item').length,
+        basketItems: document.querySelectorAll('.practice-basket-item').length,
+        metrics: [...document.querySelectorAll('.practice-metrics .practice-metric')].map((item) => item.textContent.replace(/\\s+/g, ' ').trim()),
+        generateDisabled: document.querySelectorAll('.practice-wrong-card .practice-generate-btn').length,
+      }))()`,
+    )
+    console.log('S9_PRACTICE_INITIAL', JSON.stringify(practiceInitial))
+    if (
+      practiceInitial.wrongCards < 1 ||
+      practiceInitial.bankItems !== 3 ||
+      practiceInitial.basketItems !== 0 ||
+      !practiceInitial.metrics[0].includes('本次正式错题') ||
+      !practiceInitial.metrics[1].includes('本地题库') ||
+      !practiceInitial.metrics[2].includes('0 题')
+    ) {
+      throw new Error(`重练初始状态异常：${JSON.stringify(practiceInitial)}`)
+    }
+
+    await click(client, '.practice-new-bank-btn')
+    await waitFor(client, '手动添加题库弹窗', 'Boolean(document.querySelector(".practice-bank-modal"))')
+    await setSelect(client, '.practice-bank-modal .practice-type-select', 'choice')
+    await waitFor(
+      client,
+      '选择题选项输入框',
+      'Boolean(document.querySelector(".practice-bank-modal .practice-options-input"))',
+    )
+    await setInput(client, '.practice-bank-modal .practice-score-input', '5')
+    await setInput(client, '.practice-bank-modal .practice-prompt-input', `${PREFIX}手动添加单调性选择题`)
+    await setInput(
+      client,
+      '.practice-bank-modal .practice-options-input',
+      ['A. 增', 'B. 减', 'C. 不变', 'D. 其他'].join(String.fromCharCode(10)),
+    )
+    await setInput(client, '.practice-bank-modal .practice-answer-input', 'B')
+    await setInput(client, '.practice-bank-modal .practice-explanation-input', '按定义判断单调性。')
+    await setInput(client, '.practice-bank-modal .practice-knowledge-input', '函数的单调性')
+    await evaluate(client, 'document.querySelector(".practice-bank-modal").requestSubmit()')
+    await waitFor(
+      client,
+      '手动题目入库',
+      `!document.querySelector('.practice-bank-modal') && document.querySelectorAll('.practice-bank-item').length === 4 && [...document.querySelectorAll('.practice-bank-item')].some((item) => item.textContent.includes(${JSON.stringify(PREFIX + '手动添加单调性选择题')}))`,
+    )
+
+    await click(client, '.practice-import-btn')
+    await waitFor(
+      client,
+      '导入本卷题目到题库',
+      `document.querySelectorAll('.practice-bank-item').length === 7 && [...document.querySelectorAll('.practice-bank-item')].some((item) => item.textContent.includes(${JSON.stringify(PREFIX + '证明函数单调递减')}))`,
+      25000,
+    )
+
+    await click(
+      client,
+      `.practice-wrong-card[data-question-id="${practiceSeed.questionId}"] .practice-generate-btn`,
+    )
+    await waitFor(
+      client,
+      '一键生成巩固练习',
+      'document.querySelectorAll(".practice-basket-item").length === 3 && document.querySelectorAll(".practice-basket-item[data-source-type=original]").length === 1 && document.querySelectorAll(".practice-basket-item[data-source-type=similar]").length === 2',
+      20000,
+    )
+    const practiceBasket = await evaluate(
+      client,
+      `(() => ({
+        items: [...document.querySelectorAll('.practice-basket-item')].map((item) => ({ source: item.dataset.sourceType, text: item.textContent.replace(/\\s+/g, ' ').trim() })),
+        metrics: [...document.querySelectorAll('.practice-metrics .practice-metric')].map((item) => item.textContent.replace(/\\s+/g, ' ').trim()),
+      }))()`,
+    )
+    console.log('S9_PRACTICE_BASKET', JSON.stringify(practiceBasket))
+    if (
+      !practiceBasket.items[0].text.includes(`${PREFIX}判断函数单调性`) ||
+      !practiceBasket.items[0].text.includes('原题重做') ||
+      !practiceBasket.items[1].text.includes('同知识点') && !practiceBasket.items[1].text.includes('同题型') ||
+      !practiceBasket.metrics[2].includes('3 题') ||
+      !practiceBasket.metrics[2].includes('15 分')
+    ) {
+      throw new Error(`巩固练习生成结果异常：${JSON.stringify(practiceBasket)}`)
+    }
+
+    await click(
+      client,
+      `.practice-wrong-card[data-question-id="${practiceSeed.questionId}"] .practice-generate-btn`,
+    )
+    await waitFor(
+      client,
+      '重复生成幂等提示',
+      'Boolean(document.querySelector(".practice-notes li")) && document.querySelector(".practice-notes")?.textContent.includes("原题已在练习篮中") && document.querySelectorAll(".practice-basket-item").length === 3',
+    )
+
+    await click(client, '.practice-new-variant-btn')
+    await waitFor(client, '变式题弹窗', 'Boolean(document.querySelector(".practice-variant-modal"))')
+    await setSelect(client, '.practice-variant-modal .practice-type-select', 'solution')
+    await setInput(client, '.practice-variant-modal .practice-score-input', '10')
+    await setInput(client, '.practice-variant-modal .practice-prompt-input', `${PREFIX}变式题 判断复合函数单调性`)
+    await setInput(client, '.practice-variant-modal .practice-answer-input', '先拆分内外层函数再判断。')
+    await setInput(client, '.practice-variant-modal .practice-explanation-input', '同增异减。')
+    await setInput(client, '.practice-variant-modal .practice-knowledge-input', '单调性')
+    await evaluate(client, 'document.querySelector(".practice-variant-modal").requestSubmit()')
+    await waitFor(
+      client,
+      '变式题加入练习篮',
+      '!document.querySelector(".practice-variant-modal") && document.querySelectorAll(".practice-basket-item").length === 4 && document.querySelectorAll(".practice-basket-item[data-source-type=variant]").length === 1 && Boolean(document.querySelector(".practice-basket-item[data-source-type=variant] .practice-item-note")?.textContent.includes("教师变式题"))',
+    )
+
+    await click(client, '.practice-basket-item[data-source-type=variant] .practice-move-up-btn')
+    await waitFor(
+      client,
+      '变式题上移一位',
+      '[...document.querySelectorAll(".practice-basket-item")][2]?.dataset.sourceType === "variant"',
+    )
+
+    const addedBankPrompt = await evaluate(
+      client,
+      `(() => {
+        const row = [...document.querySelectorAll('.practice-bank-item')].find((item) => {
+          const button = item.querySelector('.practice-bank-add-btn')
+          return button && !button.disabled
+        })
+        if (!row) throw new Error('未找到可加入练习篮的题库题目')
+        const prompt = row.querySelector('.practice-prompt')?.textContent.trim() ?? ''
+        row.querySelector('.practice-bank-add-btn').click()
+        return prompt
+      })()`,
+    )
+    console.log('S9_PRACTICE_BANK_ADD', addedBankPrompt)
+    await waitFor(
+      client,
+      '题库题目加入练习篮',
+      'document.querySelectorAll(".practice-basket-item").length === 5',
+    )
+
+    await evaluate(client, '[...document.querySelectorAll(".practice-basket-item")].at(-1).querySelector(".practice-remove-btn").click()')
+    await waitFor(
+      client,
+      '移除练习篮题目',
+      'document.querySelectorAll(".practice-basket-item").length === 4 && ![...document.querySelectorAll(".practice-basket-item .practice-prompt")].some((item) => item.textContent.trim() === ' + JSON.stringify(addedBankPrompt) + ')',
+    )
+
+    await assertNoOverflow(client, '重练面板 1366×768')
+    await sleep(3400)
+    await capture(client, 's9-practice-1366.png')
+
+    await setInput(client, '.practice-print-title-input', `${PREFIX}巩固练习`)
+    await setSelect(client, '.practice-orientation-select', 'landscape')
+    await click(client, '.practice-print-btn')
+    await waitFor(
+      client,
+      '跳转到打印页并打开巩固练习',
+      `location.search.includes('view=print') && location.search.includes('documentId=') && Boolean(document.querySelector('.print-panel')) && document.querySelector('.print-doc-item.active h3')?.textContent.trim() === ${JSON.stringify(PREFIX + '巩固练习')} && document.querySelector('.print-doc-type-select')?.value === 'practice'`,
+      20000,
+    )
+    const practicePrint = await evaluate(
+      client,
+      `(() => ({
+        title: document.querySelector('.print-title-input')?.value ?? '',
+        docType: document.querySelector('.print-doc-type-select')?.value ?? '',
+        orientation: document.querySelector('.print-orientation-select')?.value ?? '',
+        questionCount: document.querySelectorAll('.print-question-item').length,
+        answerContent: document.querySelector('.print-answer-content')?.value ?? '',
+        chips: [...document.querySelectorAll('.editor-chips .cls-chip')].map((item) => item.textContent.replace(/\\s+/g, ' ').trim()),
+      }))()`,
+    )
+    console.log('S9_PRACTICE_PRINT', JSON.stringify(practicePrint))
+    if (
+      practicePrint.title !== `${PREFIX}巩固练习` ||
+      practicePrint.docType !== 'practice' ||
+      practicePrint.orientation !== 'landscape' ||
+      practicePrint.questionCount !== 4 ||
+      !practicePrint.answerContent.includes('先拆分内外层函数再判断。') ||
+      !practicePrint.answerContent.includes('解析：同增异减。') ||
+      !practicePrint.chips.some((item) => item.includes('4 题'))
+    ) {
+      throw new Error(`巩固练习打印文档异常：${JSON.stringify(practicePrint)}`)
+    }
+    await assertNoOverflow(client, '巩固练习打印编辑 1366×768')
+    await sleep(3400)
+    await capture(client, 's9-practice-print-1366.png')
+
+    await click(client, '.print-preview-btn')
+    await waitFor(
+      client,
+      '巩固练习 A4 预览',
+      'Boolean(document.querySelector(".teaching-print-layer")) && document.querySelectorAll(".teaching-print-page.landscape").length >= 2 && Boolean(document.querySelector("[data-page-type=answer]"))',
+    )
+    await click(client, '.teaching-print-close')
+    await waitFor(client, '关闭巩固练习预览', '!document.querySelector(".teaching-print-layer")')
+
+    await click(client, '.teaching-top .back-btn')
+    await waitFor(
+      client,
+      '打印页返回教学首页',
+      'location.pathname === "/teaching" && !location.search && document.querySelectorAll(".teaching-home .work-item.is-clickable").length === 7',
+    )
+    await click(client, '.work-item[data-work-key="exams"]')
+    await waitFor(
+      client,
+      '重新打开考试与学情',
+      'location.search.includes("view=exams") && Boolean(document.querySelector(".exams-panel")) && !document.querySelector(".exams-panel .cls-loading")',
+    )
+    await evaluate(
+      client,
+      `(() => {
+        const exam = [...document.querySelectorAll('.exam-item')].find((item) => item.querySelector('h3')?.textContent.trim() === ${JSON.stringify(EXAM_NAME)})
+        if (!exam) throw new Error('未找到冒烟考试条目')
+        exam.click()
+      })()`,
+    )
+    await waitFor(
+      client,
+      '考试详情重新加载',
+      `Boolean(document.querySelector('.exam-detail')) && document.querySelector('.exam-detail h3')?.textContent.trim() === ${JSON.stringify(EXAM_NAME)}`,
+    )
+    await click(client, '.exam-tab-practice')
+    await waitFor(
+      client,
+      '重练练习篮恢复',
+      'Boolean(document.querySelector(".practice-panel .practice-metrics")) && !document.querySelector(".practice-panel .cls-loading") && document.querySelectorAll(".practice-basket-item").length === 4',
+    )
+    await click(client, '.practice-clear-btn')
+    await waitFor(
+      client,
+      '清空练习篮二次确认',
+      'document.querySelector(".practice-clear-btn")?.textContent.includes("再次点击确认清空")',
+    )
+    await click(client, '.practice-clear-btn')
+    await waitFor(
+      client,
+      '练习篮清空',
+      'document.querySelectorAll(".practice-basket-item").length === 0 && [...document.querySelectorAll(".practice-metrics .practice-metric")][2]?.textContent.includes("0 题")',
+    )
+    console.log('S9_PRACTICE_OK')
 
     // 作业：新建、按真实薄弱点生成分层草稿、编辑批改状态
     await returnTeachingHome(client)

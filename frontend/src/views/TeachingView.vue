@@ -26,6 +26,12 @@ const overview = ref<TeachingOverview | null>(null)
 const loading = ref(true)
 const loadError = ref('')
 
+const printDocumentId = computed<string | null>(() => {
+  const raw = route.query.documentId
+  const value = Array.isArray(raw) ? raw[0] : raw
+  return typeof value === 'string' && value ? value : null
+})
+
 const headerCopy = computed(() => {
   switch (view.value) {
     case 'lesson-prep':
@@ -109,6 +115,12 @@ function goHome(): void {
   selectView('home')
 }
 
+function handleOpenPrint(documentId: string): void {
+  view.value = 'print'
+  void router.push({ name: 'teaching', query: { view: 'print', documentId } })
+  window.scrollTo(0, 0)
+}
+
 function handleChanged(): void {
   void loadOverview(true)
 }
@@ -167,10 +179,12 @@ onMounted(() => {
         v-else-if="view === 'exams'"
         :classes="overview?.classes ?? []"
         @changed="handleChanged"
+        @open-print="handleOpenPrint"
       />
       <PrintPanel
         v-else-if="view === 'print'"
         :classes="overview?.classes ?? []"
+        :initial-document-id="printDocumentId"
         @changed="handleChanged"
       />
       <AdjustmentsPanel

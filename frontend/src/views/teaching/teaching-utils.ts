@@ -112,7 +112,33 @@ export const CHANGE_TYPE_LABELS: Record<string, string> = Object.fromEntries(
 export const PRINT_DOC_TYPE_OPTIONS = [
   { value: 'exam', label: '试卷' },
   { value: 'homework', label: '作业' },
+  { value: 'practice', label: '巩固练习' },
 ]
+
+export const PRACTICE_TYPE_OPTIONS = [
+  { value: 'choice', label: '单选题' },
+  { value: 'multi', label: '多选题' },
+  { value: 'judge', label: '判断题' },
+  { value: 'blank', label: '填空题' },
+  { value: 'solution', label: '解答题' },
+]
+
+export const PRACTICE_TYPE_LABELS: Record<string, string> = Object.fromEntries(
+  PRACTICE_TYPE_OPTIONS.map((item) => [item.value, item.label]),
+)
+
+export function parseListInput(text: string): string[] {
+  const result: string[] = []
+  const seen = new Set<string>()
+  for (const part of text.split(/[\n,，、;；]+/)) {
+    const value = part.trim()
+    if (value && !seen.has(value)) {
+      seen.add(value)
+      result.push(value)
+    }
+  }
+  return result
+}
 
 export const PRINT_DOC_TYPE_LABELS: Record<string, string> = Object.fromEntries(
   PRINT_DOC_TYPE_OPTIONS.map((item) => [item.value, item.label]),
