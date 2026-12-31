@@ -15,6 +15,7 @@ export {
 export type TeachingViewKey =
   | 'home'
   | 'timetable'
+  | 'lesson-room'
   | 'lesson-prep'
   | 'assignments'
   | 'exams'
@@ -27,6 +28,7 @@ export type TeachingWorkKey = Exclude<TeachingViewKey, 'home'>
 export const TEACHING_VIEWS: TeachingViewKey[] = [
   'home',
   'timetable',
+  'lesson-room',
   'lesson-prep',
   'assignments',
   'exams',

@@ -8,6 +8,7 @@ import AdjustmentsPanel from './teaching/AdjustmentsPanel.vue'
 import AssignmentsPanel from './teaching/AssignmentsPanel.vue'
 import ExamsPanel from './teaching/ExamsPanel.vue'
 import LessonPrepPanel from './teaching/LessonPrepPanel.vue'
+import LessonRoomPanel from './teaching/LessonRoomPanel.vue'
 import PrintPanel from './teaching/PrintPanel.vue'
 import ResourcesPanel from './teaching/ResourcesPanel.vue'
 import TeachingHome from './teaching/TeachingHome.vue'
@@ -34,6 +35,12 @@ const printDocumentId = computed<string | null>(() => {
 
 const headerCopy = computed(() => {
   switch (view.value) {
+    case 'lesson-room':
+      return {
+        eyebrow: 'TEACHING · 课时作战室',
+        title: '课时作战室',
+        description: '多学科通用：按学科、教材册与课时一屏看全课标、外部资源、本地资源、教案与作业考试概况。',
+      }
     case 'lesson-prep':
       return {
         eyebrow: 'TEACHING · 备课',
@@ -165,8 +172,12 @@ onMounted(() => {
         @back="goHome"
       />
 
+      <LessonRoomPanel
+        v-if="view === 'lesson-room'"
+        @select="selectView"
+      />
       <LessonPrepPanel
-        v-if="view === 'lesson-prep'"
+        v-else-if="view === 'lesson-prep'"
         :classes="overview?.classes ?? []"
         @changed="handleChanged"
       />

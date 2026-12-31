@@ -3,8 +3,10 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 
 import AppIcon from '../../components/AppIcon.vue'
+import AiDraftModal from '../../components/AiDraftModal.vue'
 import {
   addAssessmentQuestion,
+  createAiGradingDraft,
   confirmGradingRecords,
   createAssessmentPaper,
   fetchAssessmentPaperDetail,
@@ -24,6 +26,7 @@ import {
   type AssessmentPaperType,
   type AssessmentQuestion,
   type AssessmentQuestionType,
+  type AiGradingDraft,
   type AssignmentSubmissionStatus,
   type AssignmentSubmissions,
   type GradingImportAssignmentResult,
@@ -33,6 +36,7 @@ import {
   type GradingRecord,
   type GradingRecordUpdatePayload,
   type GradingStatus,
+  type GradingSource,
   type GradingWorkbench,
   type GradingWorkbenchPending,
   type GradingWorkbenchStudent,
@@ -44,6 +48,7 @@ import {
   formatDate,
   todayIso,
 } from './teaching-utils'
+import { useAiDraft } from './ai-draft'
 
 interface PaperDraft {
   title: string
@@ -206,6 +211,22 @@ const gradeForm = reactive({
 })
 const gradeItems = ref<GradeItemDraft[]>([])
 const gradeResults = ref<Record<string, GradingItem>>({})
+const gradeSourceOverride = ref<GradingSource | null>(null)
+
+const aiGradingModalOpen = ref(false)
+const aiAnswerText = ref('')
+const aiImageDataUrl = ref('')
+const aiImageName = ref('')
+const aiImageError = ref('')
+const aiImageInput = ref<HTMLInputElement | null>(null)
+const {
+  loading: aiGradingLoading,
+  error: aiGradingError,
+  response: aiGradingResponse,
+  generate: generateAiGrading,
+  parsePaste: parseAiGradingPaste,
+  reset: resetAiGrading,
+} = useAiDraft<AiGradingDraft>()
 
 const paperModalOpen = ref(false)
 const paperSaving = ref(false)
@@ -300,18 +321,20 @@ const gradeStudentInfo = computed(() => {
     return {
       no: editingRecord.value.student_no,
       name: editingRecord.value.student_name || '未识别学生',
-      source: editingRecord.value.source,
+      source: gradeSourceOverride.value ?? editingRecord.value.source,
     }
   }
   if (gradeTarget.value) {
     return {
       no: gradeTarget.value.student_no,
       name: gradeTarget.value.student_name,
-      source: 'manual',
+      source: gradeSourceOverride.value ?? 'manual',
     }
   }
-  return { no: '', name: '', source: 'manual' }
+  return { no: '', name: '', source: gradeSourceOverride.value ?? 'manual' }
 })
+
+const aiGradingDraft = computed(() => aiGradingResponse.value?.draft ?? null)
 
 const gradeStatus = computed<GradingStatus | 'ungraded'>(() => {
   return editingRecord.value?.status ?? gradeTarget.value?.status ?? 'ungraded'
@@ -576,6 +599,7 @@ function openStudentGrade(student: GradingWorkbenchStudent): void {
   pendingTarget.value = null
   gradeTarget.value = student
   editingRecord.value = null
+  gradeSourceOverride.value = null
   gradeForm.student_id = student.student_id
   gradeForm.note = ''
   gradeResults.value = {}
@@ -594,6 +618,7 @@ function openPendingGrade(pending: GradingWorkbenchPending): void {
   pendingTarget.value = pending
   gradeTarget.value = null
   editingRecord.value = null
+  gradeSourceOverride.value = null
   gradeForm.student_id = ''
   gradeForm.note = ''
   gradeResults.value = {}
@@ -624,8 +649,134 @@ async function loadRecordForGrade(recordId: string): Promise<void> {
 
 function closeGradeModal(): void {
   if (!gradeSaving.value) {
+    aiGradingModalOpen.value = false
     gradeModalOpen.value = false
   }
+}
+
+function resetAiGradingInputs(): void {
+  aiAnswerText.value = ''
+  aiImageDataUrl.value = ''
+  aiImageName.value = ''
+  aiImageError.value = ''
+  if (aiImageInput.value) {
+    aiImageInput.value.value = ''
+  }
+}
+
+function openAiGradingModal(): void {
+  if (!questions.value.length) {
+    message.info('请先添加题目，再使用 AI 批改草稿')
+    return
+  }
+  resetAiGrading()
+  resetAiGradingInputs()
+  aiGradingModalOpen.value = true
+}
+
+function closeAiGradingModal(): void {
+  aiGradingModalOpen.value = false
+}
+
+function handleAiImageChange(event: Event): void {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  aiImageError.value = ''
+  if (!file) {
+    aiImageDataUrl.value = ''
+    aiImageName.value = ''
+    return
+  }
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    aiImageError.value = '仅支持 PNG、JPG、WebP 格式的答卷图片'
+    input.value = ''
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    aiImageError.value = '答卷图片不能超过 5 MB，请压缩或裁剪后重试'
+    input.value = ''
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    aiImageDataUrl.value = typeof reader.result === 'string' ? reader.result : ''
+    aiImageName.value = file.name
+  }
+  reader.onerror = () => {
+    aiImageError.value = '读取图片失败，请重新选择'
+    aiImageDataUrl.value = ''
+    aiImageName.value = ''
+  }
+  reader.readAsDataURL(file)
+}
+
+function clearAiImage(): void {
+  aiImageDataUrl.value = ''
+  aiImageName.value = ''
+  aiImageError.value = ''
+  if (aiImageInput.value) {
+    aiImageInput.value.value = ''
+  }
+}
+
+async function handleAiGradingGenerate(): Promise<void> {
+  if (!selectedPaperId.value || aiGradingLoading.value) {
+    return
+  }
+  if (!aiAnswerText.value.trim() && !aiImageDataUrl.value) {
+    message.info('请填写学生作答文本或选择答卷图片')
+    return
+  }
+  const studentId = pendingTarget.value
+    ? gradeForm.student_id || null
+    : gradeTarget.value?.student_id || null
+  const result = await generateAiGrading(createAiGradingDraft, {
+    paper_id: selectedPaperId.value,
+    student_id: studentId,
+    student_answer_text: aiAnswerText.value.trim(),
+    image_data_url: aiImageDataUrl.value,
+  })
+  if (result?.mode === 'prompt') {
+    message.info('未配置 DeepSeek API，已切换为提示词复制模式')
+  }
+}
+
+async function handleAiGradingParsePaste(pasted: string): Promise<void> {
+  const result = await parseAiGradingPaste(pasted)
+  if (result?.draft) {
+    message.success('已解析粘贴结果，请核对草稿后填入表单')
+  }
+}
+
+function applyAiGradingDraft(): void {
+  const draft = aiGradingResponse.value?.draft
+  if (!draft) {
+    return
+  }
+  const byId = new Map(draft.items.map((item) => [item.question_id, item]))
+  questions.value.forEach((question, index) => {
+    const item = byId.get(question.id)
+    const row = gradeItems.value[index]
+    if (!row || !item) {
+      return
+    }
+    row.student_answer = item.student_answer || ''
+    if (question.question_type === 'solution') {
+      const partMaximums = solutionPartScores(question)
+      row.awarded_parts = partMaximums.map((_, partIndex) => {
+        const value = item.awarded_parts[partIndex]
+        return value === undefined || value === null ? '' : String(value)
+      })
+    }
+    clearResult(question.id)
+  })
+  if (draft.note) {
+    const current = gradeForm.note.trim()
+    gradeForm.note = current ? `${current}\n${draft.note}` : draft.note
+  }
+  gradeSourceOverride.value = 'ai'
+  aiGradingModalOpen.value = false
+  message.success('已填入 AI 批改草稿，请逐题核对后保存')
 }
 
 function answerPlaceholder(question: AssessmentQuestion): string {
@@ -711,7 +862,7 @@ async function saveGrade(status: GradingStatus): Promise<void> {
         student_id: gradeTarget.value.student_id,
         student_no: gradeTarget.value.student_no,
         student_name: gradeTarget.value.student_name,
-        source: 'manual',
+        source: gradeSourceOverride.value ?? 'manual',
         status,
         note: gradeForm.note,
         items,
@@ -1650,6 +1801,22 @@ onMounted(() => {
                 </template>
               </div>
 
+              <div class="ai-grading-bar">
+                <div>
+                  <strong>AI 批改草稿</strong>
+                  <span>支持粘贴作答文本或上传答卷图片；应用后仍可修改，不会自动保存。</span>
+                </div>
+                <button
+                  type="button"
+                  class="cls-btn secondary small ai-grading-open-btn"
+                  :disabled="!questions.length || gradeRecordLoading"
+                  @click="openAiGradingModal"
+                >
+                  <AppIcon name="knowledge" :size="14" />
+                  AI 批改草稿
+                </button>
+              </div>
+
               <div v-if="!questions.length" class="cls-empty">
                 <strong>试卷还没有题目</strong>
                 <p>请先关闭批改窗口，在“题目设置”中添加题目和参考答案。</p>
@@ -1805,6 +1972,111 @@ onMounted(() => {
         </div>
       </div>
     </Teleport>
+
+    <AiDraftModal
+      :open="aiGradingModalOpen"
+      title="AI 批改草稿"
+      subtitle="根据题目、参考答案和评分规则生成建议评分；学生姓名会先脱敏，结果仅作草稿。"
+      :response="aiGradingResponse"
+      :loading="aiGradingLoading"
+      :error="aiGradingError"
+      generate-label="生成批改草稿"
+      apply-label="填入批改表单"
+      :generate-disabled="!aiAnswerText.trim() && !aiImageDataUrl"
+      generate-disabled-hint="请填写学生作答文本或选择答卷图片"
+      @close="closeAiGradingModal"
+      @generate="handleAiGradingGenerate"
+      @parse-paste="handleAiGradingParsePaste"
+      @apply="applyAiGradingDraft"
+    >
+      <template #controls>
+        <div class="ai-grading-form">
+          <p class="ai-grading-tip">
+            应用草稿会覆盖当前批改表单中的作答与分问得分，但不会自动保存；图片仅在配置视觉模型时发送。
+          </p>
+          <label class="cls-field">
+            <span>学生作答文本</span>
+            <textarea
+              v-model="aiAnswerText"
+              class="cls-textarea ai-grading-textarea"
+              rows="4"
+              placeholder="可粘贴 OCR 识别文本或手写作答转写，例如：1. A  2. ..."
+            ></textarea>
+          </label>
+          <div class="ai-grading-image-row">
+            <label class="cls-btn secondary small ai-image-pick-btn">
+              <input
+                ref="aiImageInput"
+                class="ai-image-input"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                @change="handleAiImageChange"
+              />
+              <AppIcon name="document" :size="14" />
+              选择答卷图片
+            </label>
+            <span v-if="aiImageName" class="ai-image-name">{{ aiImageName }}</span>
+            <button v-if="aiImageDataUrl" type="button" class="cls-btn ghost small" @click="clearAiImage">
+              移除图片
+            </button>
+            <span class="ai-image-hint">PNG / JPG / WebP，≤ 5 MB</span>
+          </div>
+          <p v-if="aiImageError" class="ai-image-error">{{ aiImageError }}</p>
+        </div>
+      </template>
+      <template #draft>
+        <div v-if="aiGradingDraft" class="ai-grading-preview">
+          <p v-if="aiGradingDraft.recognized_text" class="ai-grading-recognized">
+            <strong>识别文本：</strong>{{ aiGradingDraft.recognized_text }}
+          </p>
+          <div v-if="aiGradingDraft.warnings.length" class="cls-notice warning ai-grading-warnings">
+            <ul>
+              <li v-for="warning in aiGradingDraft.warnings" :key="warning">{{ warning }}</li>
+            </ul>
+          </div>
+          <div v-if="aiGradingDraft.items.length" class="cls-table-wrap">
+            <table class="cls-table ai-grading-table">
+              <thead>
+                <tr>
+                  <th>题号</th>
+                  <th>识别作答</th>
+                  <th>建议得分</th>
+                  <th>置信度</th>
+                  <th>依据 / 待复核</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in aiGradingDraft.items" :key="item.question_id">
+                  <td>
+                    <strong>{{ item.question_no }}</strong>
+                    <span class="cls-tag muted">{{ questionTypeLabel(item.question_type) }}</span>
+                  </td>
+                  <td>{{ item.student_answer || '—' }}</td>
+                  <td class="num">
+                    {{
+                      item.suggested_score === null
+                        ? '待人工评分'
+                        : `${formatScore(item.suggested_score)} / ${formatScore(item.full_score)}`
+                    }}
+                  </td>
+                  <td>
+                    {{ item.confidence === 'high' ? '高' : item.confidence === 'low' ? '低' : '中' }}
+                  </td>
+                  <td>
+                    <span v-if="item.needs_review" class="cls-tag danger">需复核</span>
+                    <span>{{ item.reason || item.score_detail || '—' }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-else class="overview-muted">草稿未包含可回填本试卷的题目。</p>
+          <p v-if="aiGradingDraft.note" class="ai-grading-note">
+            <strong>整体备注：</strong>{{ aiGradingDraft.note }}
+          </p>
+        </div>
+      </template>
+    </AiDraftModal>
 
     <Teleport to="body">
       <div
@@ -2935,4 +3207,128 @@ onMounted(() => {
     margin-right: 0;
   }
 }
+.ai-grading-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(31, 91, 82, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(220, 235, 229, 0.6), rgba(255, 253, 248, 0.9));
+}
+
+.ai-grading-bar strong {
+  display: block;
+  color: var(--color-ink);
+  font-size: 14.5px;
+}
+
+.ai-grading-bar span {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.ai-grading-open-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ai-grading-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-grading-tip {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(236, 231, 220, 0.6);
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ai-grading-textarea {
+  width: 100%;
+}
+
+.ai-grading-image-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-image-input {
+  display: none;
+}
+
+.ai-image-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.ai-image-name {
+  color: var(--color-ink-2);
+  font-size: 13.5px;
+  word-break: break-all;
+}
+
+.ai-image-hint {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.ai-image-error {
+  margin: 0;
+  color: #b14b3f;
+  font-size: 13.5px;
+}
+
+.ai-grading-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-grading-recognized,
+.ai-grading-note {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 10px;
+  background: rgba(246, 242, 233, 0.65);
+  color: var(--color-ink-2);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.ai-grading-warnings {
+  margin: 0;
+}
+
+.ai-grading-warnings ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ai-grading-table td {
+  vertical-align: top;
+}
+
+.ai-grading-table .cls-tag {
+  margin-left: 5px;
+}
+
 </style>

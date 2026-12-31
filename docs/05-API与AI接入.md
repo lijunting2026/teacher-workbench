@@ -205,3 +205,39 @@ api_key = 教师令牌或 SSO
 - 支持每月预算提醒和硬上限；达到上限后只保留本地功能。
 - 天气、总结提纲和常见问答做缓存；同一问题短时间内不重复调用。
 - 长对话自动摘要，避免上下文无限增长。
+
+### 10.6 S9-7 AI 可选增强接口（已实现，2026-12-28）
+
+S9-7 已落地可选 AI 增强，统一挂载在 `/api/v1/teaching/evaluation/ai` 下，不改变核心教学功能的本地可用性。
+
+#### 环境变量
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `DEEPSEEK_API_KEY` | 空 | 未配置时自动进入提示词降级模式 |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | OpenAI 兼容接口地址 |
+| `DEEPSEEK_MODEL` | `deepseek-chat` | 文本模型 |
+| `DEEPSEEK_VISION_MODEL` | 空（回退到文本模型） | 答卷图片识别模型，需支持图像输入 |
+
+Key 仅从后端环境变量读取，不进入前端、日志或 Git。
+
+#### 接口列表
+
+| 方法 | 路径 | 用途 |
+|---|---|---|
+| GET | `/status` | 返回是否配置 Key、模型、视觉能力与隐私模式 |
+| POST | `/grading-draft` | 根据题目、参考答案、作答文本或答卷图片生成批改草稿 |
+| POST | `/lecture-outline` | 根据正式错题统计生成错题讲评提纲 |
+| POST | `/practice-draft` | 围绕错题生成分层变式或同类变式 |
+| POST | `/student-comment` | 根据学生画像生成评语草稿 |
+| POST | `/tutoring-plan` | 根据学生画像、考试与目标信息生成个别化辅导计划 |
+
+#### 请求与响应约定
+
+- 所有生成接口都接受 `mode: auto | prompt | paste` 与 `pasted_result`。
+- 统一返回 `available / mode / prompt / draft / message / draft_only / degraded / privacy`。
+- `mode=auto` 且未配置 Key 时返回 `mode=prompt`、`draft=null` 与完整提示词，前端支持复制提示词、粘贴 AI 返回 JSON 后调用 `mode=paste` 回填。
+- 批改图片仅支持 PNG / JPG / WebP，最大 5 MB，后端校验 MIME 与文件头；未配置 `DEEPSEEK_VISION_MODEL` 时回退到 `DEEPSEEK_MODEL`。
+- 所有结果均为草稿：不自动写入成绩、错题、练习篮或学情报告，必须由教师确认后走现有正式接口。
+- 学生姓名发送前映射为 `学生01` 等稳定别名，手机号与身份证号隐藏，返回时恢复；`privacy` 字段记录脱敏与还原状态。
+- 前端设置页只读取 `/status` 展示配置状态，不提供浏览器存储 Key 的入口。

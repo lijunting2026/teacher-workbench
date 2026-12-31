@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { NButton, NInput } from 'naive-ui'
 
 import AppIcon from '../components/AppIcon.vue'
 import { ApiError } from '../api/client'
+import { fetchAiStatus, type AiStatus } from '../api/teaching'
 import { useAuthStore } from '../stores/auth'
 
 interface SettingCategory {
@@ -32,16 +33,53 @@ const submitting = ref(false)
 const formError = ref('')
 const formSuccess = ref('')
 
-const categories: SettingCategory[] = [
+const aiStatus = ref<AiStatus | null>(null)
+const aiStatusError = ref('')
+
+const aiStatusText = computed(() => {
+  if (aiStatusError.value) {
+    return '状态未知'
+  }
+  if (!aiStatus.value) {
+    return '检查中…'
+  }
+  return aiStatus.value.available ? '已配置（后端环境变量）' : '未配置 · 提示词可用'
+})
+
+const aiStatusMessage = computed(() => {
+  if (aiStatusError.value) {
+    return aiStatusError.value
+  }
+  if (!aiStatus.value) {
+    return '正在检测后端 AI 配置…'
+  }
+  return aiStatus.value.message
+})
+
+const categories = computed<SettingCategory[]>(() => [
   { key: 'import', title: '导入中心', description: '名册、课表、成绩与错题的预览、字段映射和回滚。', icon: 'teaching', status: '后续接入' },
   { key: 'backup', title: '备份与恢复', description: '自动备份、手动备份、恢复和全量导出。', icon: 'application', status: '后续接入' },
   { key: 'notifications', title: '通知中心', description: '健康、天气、待办与申报提醒统一管理。', icon: 'today', status: '后续接入' },
   { key: 'wellness', title: '健康提醒', description: '久坐、喝水、深夜提醒与免打扰状态。', icon: 'growth', status: '后续接入' },
   { key: 'weather', title: '天气', description: '城市、天气源、提醒规则与缓存策略。', icon: 'today', status: '后续接入' },
-  { key: 'ai', title: 'AI 与隐私', description: 'DeepSeek Key 加密保存、功能开关和隐私模式。', icon: 'knowledge', status: '后续接入' },
+  { key: 'ai', title: 'AI 与隐私', description: 'DeepSeek Key 仅存后端环境变量；学生姓名默认脱敏，所有输出先作为草稿确认。', icon: 'knowledge', status: aiStatusText.value },
   { key: 'appearance', title: '外观与快捷键', description: '界面风格、桌面主页开关和全局快捷键。', icon: 'settings', status: '后续接入' },
   { key: 'about', title: '关于与更新', description: '版本信息、数据目录和更新检查。', icon: 'class', status: '后续接入' },
-]
+])
+
+async function loadAiStatus(): Promise<void> {
+  aiStatusError.value = ''
+  try {
+    aiStatus.value = await fetchAiStatus()
+  } catch (error) {
+    aiStatus.value = null
+    aiStatusError.value = error instanceof ApiError ? error.message : '读取 AI 状态失败'
+  }
+}
+
+onMounted(() => {
+  void loadAiStatus()
+})
 
 async function handleChangePassword(): Promise<void> {
   if (submitting.value) {
@@ -162,6 +200,14 @@ async function handleChangePassword(): Promise<void> {
           </div>
         </form>
       </article>
+    </div>
+
+    <div class="ai-status-banner" :class="{ ready: aiStatus?.available }">
+      <span class="setting-item-icon"><AppIcon name="knowledge" :size="18" /></span>
+      <div>
+        <strong>AI 可选增强：{{ aiStatusText }}</strong>
+        <p>{{ aiStatusMessage }}</p>
+      </div>
     </div>
 
     <h2 class="section-title">设置分类</h2>
@@ -285,6 +331,36 @@ async function handleChangePassword(): Promise<void> {
 
 .form-actions {
   display: flex;
+}
+
+.ai-status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: rgba(255, 253, 248, 0.72);
+}
+
+.ai-status-banner.ready {
+  border-color: rgba(31, 91, 82, 0.28);
+  background: linear-gradient(135deg, rgba(220, 235, 229, 0.7), rgba(255, 253, 248, 0.92));
+}
+
+.ai-status-banner strong {
+  display: block;
+  color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.ai-status-banner p {
+  margin: 3px 0 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .section-title {

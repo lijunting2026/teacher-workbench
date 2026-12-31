@@ -3,14 +3,20 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 
 import AppIcon from '../../components/AppIcon.vue'
+import AiDraftModal from '../../components/AiDraftModal.vue'
 import {
   fetchExamEvaluationOverview,
+  createAiStudentComment,
+  createAiTutoringPlan,
   fetchStudentEvaluationProfile,
+  type AiStudentCommentDraft,
+  type AiTutoringPlanDraft,
   type ExamEvaluationOverview,
   type ExamOverviewStudent,
   type StudentProfile,
 } from '../../api/teaching'
 import { errorMessage, formatDate } from './teaching-utils'
+import { copyText, useAiDraft } from './ai-draft'
 
 const QUESTION_TYPE_LABELS: Record<string, string> = {
   choice: '单选',
@@ -48,6 +54,31 @@ const profileLoading = ref(false)
 const profileError = ref('')
 const profile = ref<StudentProfile | null>(null)
 const profileStudentName = ref('')
+
+const aiCommentModalOpen = ref(false)
+const aiCommentTone = ref<'warm' | 'objective' | 'concise'>('warm')
+const aiCommentNotes = ref('')
+const {
+  loading: aiCommentLoading,
+  error: aiCommentError,
+  response: aiCommentResponse,
+  generate: generateAiComment,
+  parsePaste: parseAiCommentPaste,
+  reset: resetAiComment,
+} = useAiDraft<AiStudentCommentDraft>()
+const aiCommentDraft = computed(() => aiCommentResponse.value?.draft ?? null)
+
+const aiTutoringModalOpen = ref(false)
+const aiTutoringFocus = ref('')
+const {
+  loading: aiTutoringLoading,
+  error: aiTutoringError,
+  response: aiTutoringResponse,
+  generate: generateAiTutoring,
+  parsePaste: parseAiTutoringPaste,
+  reset: resetAiTutoring,
+} = useAiDraft<AiTutoringPlanDraft>()
+const aiTutoringDraft = computed(() => aiTutoringResponse.value?.draft ?? null)
 
 let overviewRequestId = 0
 let profileRequestId = 0
@@ -171,6 +202,175 @@ async function openProfile(student: ExamOverviewStudent): Promise<void> {
 function closeProfile(): void {
   profileOpen.value = false
   profileRequestId += 1
+  aiCommentModalOpen.value = false
+  aiTutoringModalOpen.value = false
+  resetAiComment()
+  resetAiTutoring()
+}
+
+function openAiCommentModal(): void {
+  if (!profile.value) {
+    return
+  }
+  resetAiComment()
+  aiCommentTone.value = 'warm'
+  aiCommentNotes.value = ''
+  aiCommentModalOpen.value = true
+}
+
+function closeAiCommentModal(): void {
+  if (!aiCommentLoading.value) {
+    aiCommentModalOpen.value = false
+  }
+}
+
+async function handleAiCommentGenerate(): Promise<void> {
+  if (!profile.value || aiCommentLoading.value) {
+    return
+  }
+  const result = await generateAiComment(createAiStudentComment, {
+    student_id: profile.value.student_id,
+    subject_name: profile.value.summary.subject_name || summary.value?.subject_name || null,
+    tone: aiCommentTone.value,
+    extra_notes: aiCommentNotes.value.trim(),
+  })
+  if (result?.mode === 'prompt') {
+    message.info('未配置 DeepSeek API，已切换为提示词复制模式')
+  }
+}
+
+async function handleAiCommentParsePaste(pasted: string): Promise<void> {
+  const result = await parseAiCommentPaste(pasted)
+  if (result?.draft) {
+    message.success('已解析评语草稿，请核对后复制使用')
+  }
+}
+
+function aiCommentText(draft: AiStudentCommentDraft): string {
+  const lines: string[] = []
+  if (draft.comment.trim()) {
+    lines.push(draft.comment.trim())
+  }
+  if (draft.strengths.length) {
+    lines.push(`优势：${draft.strengths.join('；')}`)
+  }
+  if (draft.growth_areas.length) {
+    lines.push(`待提升：${draft.growth_areas.join('；')}`)
+  }
+  if (draft.suggestions.length) {
+    lines.push(`建议：${draft.suggestions.join('；')}`)
+  }
+  if (draft.homework_focus.trim()) {
+    lines.push(`作业巩固重点：${draft.homework_focus.trim()}`)
+  }
+  if (draft.cautions.length) {
+    lines.push(`注意事项：${draft.cautions.join('；')}`)
+  }
+  return lines.join('\n')
+}
+
+async function applyAiCommentDraft(): Promise<void> {
+  const draft = aiCommentDraft.value
+  if (!draft) {
+    return
+  }
+  const copied = await copyText(aiCommentText(draft))
+  if (copied) {
+    aiCommentModalOpen.value = false
+    message.success('评语草稿已复制，可粘贴到成长档案或学情报告中')
+  } else {
+    message.warning('复制失败，请在草稿中手动选择文本复制')
+  }
+}
+
+function openAiTutoringModal(): void {
+  if (!profile.value) {
+    return
+  }
+  resetAiTutoring()
+  aiTutoringFocus.value = ''
+  aiTutoringModalOpen.value = true
+}
+
+function closeAiTutoringModal(): void {
+  if (!aiTutoringLoading.value) {
+    aiTutoringModalOpen.value = false
+  }
+}
+
+async function handleAiTutoringGenerate(): Promise<void> {
+  if (!profile.value || aiTutoringLoading.value) {
+    return
+  }
+  const result = await generateAiTutoring(createAiTutoringPlan, {
+    student_id: profile.value.student_id,
+    exam_id: props.examId,
+    subject_name: profile.value.summary.subject_name || summary.value?.subject_name || null,
+    focus: aiTutoringFocus.value.trim(),
+  })
+  if (result?.mode === 'prompt') {
+    message.info('未配置 DeepSeek API，已切换为提示词复制模式')
+  }
+}
+
+async function handleAiTutoringParsePaste(pasted: string): Promise<void> {
+  const result = await parseAiTutoringPaste(pasted)
+  if (result?.draft) {
+    message.success('已解析辅导计划，请核对后复制使用')
+  }
+}
+
+function aiTutoringText(draft: AiTutoringPlanDraft): string {
+  const lines: string[] = []
+  if (draft.goal.trim()) {
+    lines.push(`阶段目标：${draft.goal.trim()}`)
+  }
+  if (draft.current_status.trim()) {
+    lines.push(`现状判断：${draft.current_status.trim()}`)
+  }
+  if (draft.strengths.length) {
+    lines.push(`优势：${draft.strengths.join('；')}`)
+  }
+  if (draft.weaknesses.length) {
+    lines.push(`薄弱点：${draft.weaknesses.join('；')}`)
+  }
+  if (draft.weekly_plan.length) {
+    lines.push('周计划：')
+    draft.weekly_plan.forEach((week, index) => {
+      const title = `${index + 1}. ${week.week || `第${index + 1}周`}${week.focus ? ` · ${week.focus}` : ''}`
+      lines.push(title)
+      if (week.tasks.length) {
+        lines.push(`   任务：${week.tasks.join('；')}`)
+      }
+      if (week.check.trim()) {
+        lines.push(`   检查：${week.check.trim()}`)
+      }
+    })
+  }
+  if (draft.practice_strategy.length) {
+    lines.push(`练习策略：${draft.practice_strategy.join('；')}`)
+  }
+  if (draft.follow_up.length) {
+    lines.push(`跟进与复测：${draft.follow_up.join('；')}`)
+  }
+  if (draft.cautions.length) {
+    lines.push(`注意事项：${draft.cautions.join('；')}`)
+  }
+  return lines.join('\n')
+}
+
+async function applyAiTutoringDraft(): Promise<void> {
+  const draft = aiTutoringDraft.value
+  if (!draft) {
+    return
+  }
+  const copied = await copyText(aiTutoringText(draft))
+  if (copied) {
+    aiTutoringModalOpen.value = false
+    message.success('辅导计划已复制，可粘贴到目标生记录或成长档案')
+  } else {
+    message.warning('复制失败，请在草稿中手动选择文本复制')
+  }
 }
 
 watch(
@@ -501,6 +701,31 @@ onMounted(() => {
           </p>
 
           <template v-else-if="profile">
+            <div class="overview-ai-bar">
+              <div>
+                <strong>AI 学生分析</strong>
+                <span>基于当前画像生成评语草稿或 4 周辅导计划；结果需教师核对后复制使用。</span>
+              </div>
+              <div class="overview-ai-actions">
+                <button
+                  type="button"
+                  class="cls-btn secondary small ai-student-comment-btn"
+                  @click="openAiCommentModal"
+                >
+                  <AppIcon name="knowledge" :size="14" />
+                  AI 评语
+                </button>
+                <button
+                  type="button"
+                  class="cls-btn secondary small ai-student-tutoring-btn"
+                  @click="openAiTutoringModal"
+                >
+                  <AppIcon name="knowledge" :size="14" />
+                  AI 辅导计划
+                </button>
+              </div>
+            </div>
+
             <div class="overview-profile-summary">
               <div class="overview-metric primary">
                 <small>最新得分率</small>
@@ -673,6 +898,150 @@ onMounted(() => {
       </div>
     </div>
   </Teleport>
+
+  <AiDraftModal
+    :open="aiCommentModalOpen"
+    title="AI 学生评语"
+    subtitle="仅依据画像中的成绩、作业、错题和教师补充内容生成；学生姓名默认脱敏，结果需人工核对。"
+    :response="aiCommentResponse"
+    :loading="aiCommentLoading"
+    :error="aiCommentError"
+    generate-label="生成评语草稿"
+    apply-label="复制完整评语"
+    @close="closeAiCommentModal"
+    @generate="handleAiCommentGenerate"
+    @parse-paste="handleAiCommentParsePaste"
+    @apply="applyAiCommentDraft"
+  >
+    <template #controls>
+      <div class="overview-ai-form">
+        <div class="overview-ai-grid">
+          <label class="cls-field">
+            <span>评语语气</span>
+            <select v-model="aiCommentTone" class="cls-select">
+              <option value="warm">温暖鼓励</option>
+              <option value="objective">客观克制</option>
+              <option value="concise">精炼简短</option>
+            </select>
+          </label>
+          <label class="cls-field overview-ai-field-span">
+            <span>教师补充观察（选填）</span>
+            <input
+              v-model="aiCommentNotes"
+              class="cls-input"
+              type="text"
+              maxlength="500"
+              placeholder="例如：近期主动提问，但证明题书写需加强"
+            />
+          </label>
+        </div>
+        <p class="overview-ai-tip">应用方式为复制到剪贴板，不会写入成绩或学生档案。</p>
+      </div>
+    </template>
+    <template #draft>
+      <div v-if="aiCommentDraft" class="overview-ai-preview">
+        <div v-if="aiCommentDraft.cautions.length" class="cls-notice warning">
+          <ul>
+            <li v-for="item in aiCommentDraft.cautions" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+        <p class="overview-ai-comment-text">{{ aiCommentDraft.comment }}</p>
+        <div v-if="aiCommentDraft.strengths.length" class="overview-ai-list-block">
+          <strong>优势</strong>
+          <ul>
+            <li v-for="item in aiCommentDraft.strengths" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+        <div v-if="aiCommentDraft.growth_areas.length" class="overview-ai-list-block">
+          <strong>待提升</strong>
+          <ul>
+            <li v-for="item in aiCommentDraft.growth_areas" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+        <div v-if="aiCommentDraft.suggestions.length" class="overview-ai-list-block">
+          <strong>改进建议</strong>
+          <ul>
+            <li v-for="item in aiCommentDraft.suggestions" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+        <p v-if="aiCommentDraft.homework_focus" class="overview-ai-note">
+          <strong>作业巩固重点：</strong>{{ aiCommentDraft.homework_focus }}
+        </p>
+      </div>
+    </template>
+  </AiDraftModal>
+
+  <AiDraftModal
+    :open="aiTutoringModalOpen"
+    title="AI 辅导计划"
+    subtitle="结合历次成绩、错题、作业与当前考试，生成约 4 周的个别化辅导草稿；需教师核对调整。"
+    :response="aiTutoringResponse"
+    :loading="aiTutoringLoading"
+    :error="aiTutoringError"
+    generate-label="生成辅导计划"
+    apply-label="复制辅导计划"
+    @close="closeAiTutoringModal"
+    @generate="handleAiTutoringGenerate"
+    @parse-paste="handleAiTutoringParsePaste"
+    @apply="applyAiTutoringDraft"
+  >
+    <template #controls>
+      <div class="overview-ai-form">
+        <label class="cls-field">
+          <span>辅导重点（选填）</span>
+          <input
+            v-model="aiTutoringFocus"
+            class="cls-input"
+            type="text"
+            maxlength="300"
+            placeholder="例如：优先补函数单调性定义与证明书写"
+          />
+        </label>
+        <p class="overview-ai-tip">应用方式为复制到剪贴板，不会修改目标生记录或学情报告。</p>
+      </div>
+    </template>
+    <template #draft>
+      <div v-if="aiTutoringDraft" class="overview-ai-preview">
+        <div v-if="aiTutoringDraft.cautions.length" class="cls-notice warning">
+          <ul>
+            <li v-for="item in aiTutoringDraft.cautions" :key="item">{{ item }}</li>
+          </ul>
+        </div>
+        <section v-if="aiTutoringDraft.goal" class="overview-ai-section">
+          <h3>阶段目标</h3>
+          <p>{{ aiTutoringDraft.goal }}</p>
+        </section>
+        <section v-if="aiTutoringDraft.current_status" class="overview-ai-section">
+          <h3>现状判断</h3>
+          <p>{{ aiTutoringDraft.current_status }}</p>
+        </section>
+        <section v-if="aiTutoringDraft.weekly_plan.length" class="overview-ai-section">
+          <h3>周计划</h3>
+          <div
+            v-for="(week, index) in aiTutoringDraft.weekly_plan"
+            :key="index"
+            class="overview-ai-week"
+          >
+            <strong>{{ week.week || `第${index + 1}周` }}{{ week.focus ? ` · ${week.focus}` : '' }}</strong>
+            <p v-if="week.tasks.length">{{ week.tasks.join('；') }}</p>
+            <small v-if="week.check">检查：{{ week.check }}</small>
+          </div>
+        </section>
+        <section v-if="aiTutoringDraft.practice_strategy.length" class="overview-ai-section">
+          <h3>练习策略</h3>
+          <ul>
+            <li v-for="item in aiTutoringDraft.practice_strategy" :key="item">{{ item }}</li>
+          </ul>
+        </section>
+        <section v-if="aiTutoringDraft.follow_up.length" class="overview-ai-section">
+          <h3>跟进与复测</h3>
+          <ul>
+            <li v-for="item in aiTutoringDraft.follow_up" :key="item">{{ item }}</li>
+          </ul>
+        </section>
+      </div>
+    </template>
+  </AiDraftModal>
 </template>
 
 <style scoped>
@@ -1248,4 +1617,173 @@ onMounted(() => {
     font-size: 11px;
   }
 }
+.overview-ai-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(31, 91, 82, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(220, 235, 229, 0.6), rgba(255, 253, 248, 0.9));
+}
+
+.overview-ai-bar strong {
+  display: block;
+  color: var(--color-ink);
+  font-size: 14.5px;
+}
+
+.overview-ai-bar span {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.overview-ai-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.overview-ai-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.overview-ai-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.overview-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.overview-ai-field-span {
+  grid-column: 1 / -1;
+}
+
+.overview-ai-tip {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(236, 231, 220, 0.6);
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.overview-ai-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overview-ai-preview .cls-notice {
+  margin: 0;
+}
+
+.overview-ai-preview .cls-notice ul,
+.overview-ai-list-block ul,
+.overview-ai-section ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.overview-ai-comment-text {
+  margin: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.78);
+  color: var(--color-ink);
+  font-size: 14.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.overview-ai-list-block,
+.overview-ai-section {
+  padding: 10px 12px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.78);
+}
+
+.overview-ai-list-block strong,
+.overview-ai-section h3 {
+  display: block;
+  margin: 0 0 5px;
+  color: var(--color-ink);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.overview-ai-list-block li,
+.overview-ai-section p,
+.overview-ai-section li {
+  color: var(--color-ink-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.overview-ai-section p {
+  margin: 0;
+}
+
+.overview-ai-note {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(246, 242, 233, 0.65);
+  color: var(--color-ink-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.overview-ai-week {
+  padding: 8px 0;
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.overview-ai-week:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.overview-ai-week strong {
+  display: block;
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.overview-ai-week p {
+  margin: 3px 0 0;
+}
+
+.overview-ai-week small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .overview-ai-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 </style>

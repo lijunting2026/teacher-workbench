@@ -3,9 +3,11 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 
 import AppIcon from '../../components/AppIcon.vue'
+import AiDraftModal from '../../components/AiDraftModal.vue'
 import {
   addPracticeBasketItem,
   clearPracticeBasket,
+  createAiPracticeDraft,
   createPracticePrintDocument,
   createQuestionBankItem,
   deletePracticeBasketItem,
@@ -17,6 +19,7 @@ import {
   importExamQuestionsToBank,
   updatePracticeBasketItem,
   type EvaluationAnalysis,
+  type AiPracticeDraft,
   type EvaluationWrongQuestion,
   type PracticeBasket,
   type PracticeBasketItem,
@@ -32,6 +35,7 @@ import {
   parseListInput,
   todayIso,
 } from './teaching-utils'
+import { useAiDraft } from './ai-draft'
 
 interface QuestionForm {
   question_type: string
@@ -74,6 +78,23 @@ const lastNotes = ref<string[]>([])
 const clearArmed = ref(false)
 const pendingBankDeleteId = ref<string | null>(null)
 
+const aiPracticeModalOpen = ref(false)
+const aiPracticeSource = ref<EvaluationWrongQuestion | null>(null)
+const aiPracticeCount = ref(3)
+const aiPracticeLayerMode = ref<'layered' | 'same'>('layered')
+const aiPracticeDifficulty = ref<PracticeDifficulty | ''>('')
+const aiPracticeFocus = ref('')
+const aiPracticeApplying = ref(false)
+const aiPracticeAddedCount = ref(0)
+const {
+  loading: aiPracticeLoading,
+  error: aiPracticeError,
+  response: aiPracticeResponse,
+  generate: generateAiPractice,
+  parsePaste: parseAiPracticePaste,
+  reset: resetAiPractice,
+} = useAiDraft<AiPracticeDraft>()
+
 const printTitle = ref('')
 const printOrientation = ref('portrait')
 const printShowAnswer = ref(true)
@@ -106,6 +127,16 @@ const wrongQuestions = computed<EvaluationWrongQuestion[]>(() =>
     .filter((item) => item.wrong_count > 0)
     .sort((a, b) => b.wrong_count - a.wrong_count || b.wrong_rate - a.wrong_rate),
 )
+
+const aiPracticeDraft = computed(() => aiPracticeResponse.value?.draft ?? null)
+
+const aiPracticeApplyLabel = computed(() => {
+  if (aiPracticeApplying.value) {
+    return '正在加入…'
+  }
+  const count = Math.max(0, (aiPracticeDraft.value?.variants.length ?? 0) - aiPracticeAddedCount.value)
+  return count ? `加入练习篮（${count} 题）` : '加入练习篮'
+})
 
 const subjectName = computed(
   () =>
@@ -234,6 +265,100 @@ async function generateFromWrong(item: EvaluationWrongQuestion): Promise<void> {
     message.error(errorMessage(err))
   } finally {
     generatingId.value = null
+  }
+}
+
+function openAiPractice(item: EvaluationWrongQuestion): void {
+  resetAiPractice()
+  aiPracticeSource.value = item
+  aiPracticeCount.value = 3
+  aiPracticeLayerMode.value = 'layered'
+  aiPracticeDifficulty.value = ''
+  aiPracticeFocus.value = ''
+  aiPracticeAddedCount.value = 0
+  aiPracticeModalOpen.value = true
+}
+
+function closeAiPracticeModal(): void {
+  if (!aiPracticeApplying.value) {
+    aiPracticeModalOpen.value = false
+    aiPracticeAddedCount.value = 0
+  }
+}
+
+function aiVariantDifficulty(value: string): PracticeDifficulty {
+  if (value === 'easy' || value === 'hard') {
+    return value
+  }
+  return 'medium'
+}
+
+async function handleAiPracticeGenerate(): Promise<void> {
+  const source = aiPracticeSource.value
+  if (!source || aiPracticeLoading.value) {
+    return
+  }
+  aiPracticeAddedCount.value = 0
+  const result = await generateAiPractice(createAiPracticeDraft, {
+    question_id: source.question_id,
+    exam_id: props.examId,
+    count: Math.max(1, Math.min(6, Number(aiPracticeCount.value) || 3)),
+    layer_mode: aiPracticeLayerMode.value,
+    difficulty: aiPracticeDifficulty.value || undefined,
+    focus: aiPracticeFocus.value.trim(),
+  })
+  if (result?.mode === 'prompt') {
+    message.info('未配置 DeepSeek API，已切换为提示词复制模式')
+  }
+}
+
+async function handleAiPracticeParsePaste(pasted: string): Promise<void> {
+  aiPracticeAddedCount.value = 0
+  const result = await parseAiPracticePaste(pasted)
+  if (result?.draft?.variants.length) {
+    message.success(`已解析 ${result.draft.variants.length} 道 AI 变式题，请核对后加入练习篮`)
+  }
+}
+
+async function applyAiPracticeDraft(): Promise<void> {
+  const draft = aiPracticeDraft.value
+  if (!draft || !draft.variants.length || aiPracticeApplying.value) {
+    return
+  }
+  const remaining = draft.variants.slice(aiPracticeAddedCount.value)
+  if (!remaining.length) {
+    aiPracticeModalOpen.value = false
+    return
+  }
+  aiPracticeApplying.value = true
+  aiPracticeError.value = ''
+  try {
+    for (const variant of remaining) {
+      await addPracticeBasketItem({
+        source_type: 'variant',
+        subject_name: subjectName.value,
+        source_label: `AI 变式 · ${variant.layer || '同类变式'}`,
+        question_type: variant.question_type,
+        prompt: variant.prompt,
+        options: variant.options,
+        answer: variant.answer,
+        explanation: variant.explanation,
+        knowledge_points: variant.knowledge_points,
+        difficulty: aiVariantDifficulty(variant.difficulty),
+        score: variant.score,
+      })
+      aiPracticeAddedCount.value += 1
+    }
+    basket.value = await fetchPracticeBasket()
+    aiPracticeModalOpen.value = false
+    aiPracticeAddedCount.value = 0
+    message.success(`已把 ${remaining.length} 道 AI 变式题加入练习篮`)
+    emit('changed')
+  } catch (err) {
+    aiPracticeError.value = errorMessage(err)
+    message.error(errorMessage(err))
+  } finally {
+    aiPracticeApplying.value = false
   }
 }
 
@@ -602,21 +727,32 @@ onBeforeUnmount(() => {
                   答错 {{ item.wrong_count }} / {{ item.attempts }}（{{ Math.round(item.wrong_rate) }}%）
                 </span>
               </div>
-              <button
-                type="button"
-                class="cls-btn primary small practice-generate-btn"
-                :class="{ skipped: isOriginalInBasket(item.question_id) }"
-                :disabled="generatingId !== null"
-                @click="generateFromWrong(item)"
-              >
-                {{
-                  generatingId === item.question_id
-                    ? '生成中…'
-                    : isOriginalInBasket(item.question_id)
-                      ? '已在练习篮'
-                      : '生成巩固练习'
-                }}
-              </button>
+              <div class="practice-card-actions">
+                <button
+                  type="button"
+                  class="cls-btn secondary small practice-ai-variant-btn"
+                  :disabled="aiPracticeLoading || aiPracticeApplying"
+                  @click="openAiPractice(item)"
+                >
+                  <AppIcon name="knowledge" :size="14" />
+                  AI 变式
+                </button>
+                <button
+                  type="button"
+                  class="cls-btn primary small practice-generate-btn"
+                  :class="{ skipped: isOriginalInBasket(item.question_id) }"
+                  :disabled="generatingId !== null"
+                  @click="generateFromWrong(item)"
+                >
+                  {{
+                    generatingId === item.question_id
+                      ? '生成中…'
+                      : isOriginalInBasket(item.question_id)
+                        ? '已在练习篮'
+                        : '生成巩固练习'
+                  }}
+                </button>
+              </div>
             </div>
             <p class="practice-prompt">{{ item.prompt || '（题干为空）' }}</p>
             <div class="practice-meta">
@@ -984,6 +1120,110 @@ onBeforeUnmount(() => {
         </footer>
       </form>
     </div>
+
+    <AiDraftModal
+      :open="aiPracticeModalOpen"
+      title="AI 变式题"
+      subtitle="围绕当前错题生成分层变式或同类变式；确认后才会加入练习篮。"
+      :response="aiPracticeResponse"
+      :loading="aiPracticeLoading"
+      :error="aiPracticeError"
+      generate-label="生成变式练习"
+      :apply-label="aiPracticeApplyLabel"
+      :generate-disabled="!aiPracticeSource"
+      @close="closeAiPracticeModal"
+      @generate="handleAiPracticeGenerate"
+      @parse-paste="handleAiPracticeParsePaste"
+      @apply="applyAiPracticeDraft"
+    >
+      <template #controls>
+        <div class="ai-practice-form">
+          <p class="ai-practice-source">
+            来源：第 {{ aiPracticeSource?.question_no || '?' }} 题 ·
+            {{ aiPracticeSource?.prompt || '（题干为空）' }}
+          </p>
+          <div class="ai-practice-grid">
+            <label class="cls-field">
+              <span>题量</span>
+              <select v-model.number="aiPracticeCount" class="cls-select">
+                <option v-for="count in [1, 2, 3, 4, 5, 6]" :key="count" :value="count">
+                  {{ count }} 道
+                </option>
+              </select>
+            </label>
+            <label class="cls-field">
+              <span>生成方式</span>
+              <select v-model="aiPracticeLayerMode" class="cls-select">
+                <option value="layered">分层练习（基础 / 提升 / 拓展）</option>
+                <option value="same">同类变式</option>
+              </select>
+            </label>
+            <label class="cls-field">
+              <span>目标难度</span>
+              <select v-model="aiPracticeDifficulty" class="cls-select">
+                <option value="">跟随原题</option>
+                <option v-for="item in DIFFICULTY_OPTIONS" :key="item.value" :value="item.value">
+                  {{ item.label }}
+                </option>
+              </select>
+            </label>
+            <label class="cls-field ai-practice-focus-field">
+              <span>补充要求（选填）</span>
+              <input
+                v-model="aiPracticeFocus"
+                class="cls-input"
+                type="text"
+                maxlength="300"
+                placeholder="例如：加强定义域讨论，控制在两步内"
+              />
+            </label>
+          </div>
+        </div>
+      </template>
+      <template #draft>
+        <div v-if="aiPracticeDraft" class="ai-practice-preview">
+          <div v-if="aiPracticeDraft.warnings.length" class="cls-notice warning">
+            <ul>
+              <li v-for="warning in aiPracticeDraft.warnings" :key="warning">{{ warning }}</li>
+            </ul>
+          </div>
+          <article
+            v-for="(variant, index) in aiPracticeDraft.variants"
+            :key="`${index}-${variant.prompt}`"
+            class="ai-practice-variant-card"
+          >
+            <header class="ai-practice-variant-head">
+              <div class="ai-practice-variant-tags">
+                <span class="cls-tag primary">{{ variant.layer || '同类变式' }}</span>
+                <span class="cls-tag muted">{{ questionTypeLabel(variant.question_type) }}</span>
+                <span class="cls-tag accent">
+                  {{ DIFFICULTY_LABELS[variant.difficulty] || variant.difficulty }}
+                </span>
+              </div>
+              <strong>{{ variant.score }} 分</strong>
+            </header>
+            <p class="ai-practice-variant-prompt">{{ variant.prompt }}</p>
+            <ul v-if="variant.options.length" class="ai-practice-variant-options">
+              <li v-for="option in variant.options" :key="option">{{ option }}</li>
+            </ul>
+            <p v-if="variant.answer" class="ai-practice-variant-answer">
+              <strong>答案：</strong>{{ variant.answer }}
+            </p>
+            <p v-if="variant.explanation" class="ai-practice-variant-explanation">
+              <strong>解析：</strong>{{ variant.explanation }}
+            </p>
+            <div v-if="variant.knowledge_points.length" class="ai-practice-variant-points">
+              <span v-for="point in variant.knowledge_points" :key="point" class="cls-tag">
+                {{ point }}
+              </span>
+            </div>
+          </article>
+          <p v-if="aiPracticeDraft.notes.length" class="ai-practice-notes">
+            <strong>使用建议：</strong>{{ aiPracticeDraft.notes.join('；') }}
+          </p>
+        </div>
+      </template>
+    </AiDraftModal>
   </section>
 </template>
 
@@ -1309,4 +1549,132 @@ onBeforeUnmount(() => {
     margin-left: 0;
   }
 }
+.practice-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.practice-ai-variant-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ai-practice-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-practice-source {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(236, 231, 220, 0.6);
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ai-practice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ai-practice-focus-field {
+  grid-column: 1 / -1;
+}
+
+.ai-practice-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-practice-variant-card {
+  padding: 12px 14px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.78);
+}
+
+.ai-practice-variant-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ai-practice-variant-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ai-practice-variant-head strong {
+  color: var(--color-ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.ai-practice-variant-prompt {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 14.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.ai-practice-variant-options {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--color-ink-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ai-practice-variant-answer,
+.ai-practice-variant-explanation {
+  margin: 8px 0 0;
+  color: var(--color-ink-2);
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.ai-practice-variant-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.ai-practice-notes {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.cls-notice.warning ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 720px) {
+  .ai-practice-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-card-actions {
+    justify-content: flex-start;
+  }
+}
+
 </style>

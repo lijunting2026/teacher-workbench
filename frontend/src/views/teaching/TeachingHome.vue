@@ -5,6 +5,24 @@ import AppIcon from '../../components/AppIcon.vue'
 import type { TeachingOverview } from '../../api/teaching'
 import type { TeachingWorkKey } from './teaching-utils'
 
+interface WorkCard {
+  key: TeachingWorkKey
+  title: string
+  description: string
+  icon: string
+  status: string
+  meta: string
+  action: string
+  emphasized: boolean
+}
+
+interface WorkGroup {
+  key: string
+  title: string
+  description: string
+  cards: WorkCard[]
+}
+
 const props = defineProps<{
   overview: TeachingOverview | null
   loading: boolean
@@ -14,11 +32,44 @@ const emit = defineEmits<{
   (event: 'select', key: TeachingWorkKey): void
 }>()
 
-const cards = computed(() => {
+const groups = computed<WorkGroup[]>(() => {
   const data = props.overview
-  return [
+  const prepCards: WorkCard[] = [
     {
-      key: 'timetable' as TeachingWorkKey,
+      key: 'lesson-room',
+      title: '课时作战室',
+      description: '按学科、教材册与课时一屏看全课标、外部资源、本地资源、教案及作业考试概况。',
+      icon: 'knowledge',
+      status: '多学科通用',
+      meta: '自建 / 导入 / 外链直达',
+      action: '进入作战室',
+      emphasized: false,
+    },
+    {
+      key: 'lesson-prep',
+      title: '备课',
+      description: '结构化教案、学期计划，关联教学资源与学生薄弱点。',
+      icon: 'document',
+      status: data ? `${data.lesson_plan_count} 份教案` : '教案与计划',
+      meta: data ? `${data.term_plan_open_count} 项学期计划未完成` : '校内备课',
+      action: '进入备课',
+      emphasized: false,
+    },
+    {
+      key: 'resources',
+      title: '教学资源',
+      description: '整理课件、学案、视频与链接，收藏、引用并一键进入课堂演示。',
+      icon: 'inbox',
+      status: data ? `${data.resource_count} 个资源` : '本地资源',
+      meta: '可被备课引用',
+      action: '打开资源',
+      emphasized: false,
+    },
+  ]
+
+  const implementCards: WorkCard[] = [
+    {
+      key: 'timetable',
       title: '本周课表',
       description: '个人、授课班级和年级三种视角；含早测 07:10—07:50 与晚修 19:00—20:30。',
       icon: 'teaching',
@@ -28,17 +79,7 @@ const cards = computed(() => {
       emphasized: true,
     },
     {
-      key: 'lesson-prep' as TeachingWorkKey,
-      title: '备课',
-      description: '结构化教案、学期计划，关联教学资源与学生薄弱点。',
-      icon: 'knowledge',
-      status: data ? `${data.lesson_plan_count} 份教案` : '教案与计划',
-      meta: data ? `${data.term_plan_open_count} 项学期计划未完成` : '校内备课',
-      action: '进入备课',
-      emphasized: false,
-    },
-    {
-      key: 'assignments' as TeachingWorkKey,
+      key: 'assignments',
       title: '作业',
       description: '布置、提交与批改记录、讲评要点，并可按薄弱点生成分层作业草稿。',
       icon: 'application',
@@ -48,7 +89,7 @@ const cards = computed(() => {
       emphasized: false,
     },
     {
-      key: 'exams' as TeachingWorkKey,
+      key: 'exams',
       title: '考试与学情',
       description: '成绩表导入与预览、统计、错题关联教案，以及班级和个人学情报告。',
       icon: 'growth',
@@ -58,7 +99,7 @@ const cards = computed(() => {
       emphasized: false,
     },
     {
-      key: 'print' as TeachingWorkKey,
+      key: 'print',
       title: '试卷打印',
       description: 'A4 纵向或横向、页眉页脚、答题空间、学生答题卡与独立答案页。',
       icon: 'print',
@@ -68,7 +109,7 @@ const cards = computed(() => {
       emphasized: false,
     },
     {
-      key: 'adjustments' as TeachingWorkKey,
+      key: 'adjustments',
       title: '调代课',
       description: '记录调课、代课、停课与临时增加，人工确认后只影响当天实际安排。',
       icon: 'today',
@@ -77,15 +118,20 @@ const cards = computed(() => {
       action: '记录调整',
       emphasized: false,
     },
+  ]
+
+  return [
     {
-      key: 'resources' as TeachingWorkKey,
-      title: '教学资源',
-      description: '整理课件、学案、视频与链接，收藏、引用并一键进入课堂演示。',
-      icon: 'inbox',
-      status: data ? `${data.resource_count} 个资源` : '本地资源',
-      meta: '可被备课引用',
-      action: '打开资源',
-      emphasized: false,
+      key: 'prep',
+      title: '备课与教研',
+      description: '先定课时，再找课标、资源与教案；多学科统一骨架。',
+      cards: prepCards,
+    },
+    {
+      key: 'implement',
+      title: '教学实施',
+      description: '课表、作业、考试、打印与临时调整，都在当前窗口完成。',
+      cards: implementCards,
     },
   ]
 })
@@ -98,7 +144,7 @@ const cards = computed(() => {
         <p class="banner-eyebrow">TEACHING DESK · 教学工作台</p>
         <h2>今天教什么、批什么、还差什么</h2>
         <p class="banner-meta">
-          课表、备课、作业、考试、打印与调代课在一个窗口内完成；成绩、错题与作业数据默认只保存在本机。
+          课时作战室、备课、资源、课表、作业、考试、打印与调代课分两组呈现；成绩、错题与作业数据默认只保存在本机。
         </p>
       </div>
       <div v-if="overview" class="banner-stats">
@@ -111,35 +157,47 @@ const cards = computed(() => {
 
     <div class="home-section-head">
       <h2>教学工作项</h2>
-      <p>七项工作都在当前窗口内切换，不设二级菜单。</p>
+      <p>按「备课与教研」与「教学实施」分组，进入后仍在当前窗口内切换。</p>
     </div>
 
     <div v-if="loading && !overview" class="cls-loading">正在整理教学数据…</div>
 
-    <div v-else class="work-item-grid">
-      <article
-        v-for="card in cards"
-        :key="card.key"
-        class="work-item is-clickable"
-        :class="{ 'is-emphasized': card.emphasized }"
-        :data-work-key="card.key"
-        role="button"
-        tabindex="0"
-        @click="emit('select', card.key)"
-        @keydown.enter="emit('select', card.key)"
-        @keydown.space.prevent="emit('select', card.key)"
-      >
-        <div class="work-item-head">
-          <span class="work-item-icon"><AppIcon :name="card.icon" :size="19" /></span>
-          <span class="work-item-status">{{ card.status }}</span>
+    <div v-else class="work-groups">
+      <section v-for="group in groups" :key="group.key" class="work-group" :data-work-group="group.key">
+        <header class="work-group-head">
+          <div>
+            <h3>{{ group.title }}</h3>
+            <p>{{ group.description }}</p>
+          </div>
+          <span class="work-group-count">{{ group.cards.length }} 项</span>
+        </header>
+
+        <div class="work-item-grid">
+          <article
+            v-for="card in group.cards"
+            :key="card.key"
+            class="work-item is-clickable"
+            :class="{ 'is-emphasized': card.emphasized }"
+            :data-work-key="card.key"
+            role="button"
+            tabindex="0"
+            @click="emit('select', card.key)"
+            @keydown.enter="emit('select', card.key)"
+            @keydown.space.prevent="emit('select', card.key)"
+          >
+            <div class="work-item-head">
+              <span class="work-item-icon"><AppIcon :name="card.icon" :size="19" /></span>
+              <span class="work-item-status">{{ card.status }}</span>
+            </div>
+            <h2>{{ card.title }}</h2>
+            <p>{{ card.description }}</p>
+            <div class="work-item-foot">
+              <span>{{ card.meta }}</span>
+              <span class="work-item-action">{{ card.action }} →</span>
+            </div>
+          </article>
         </div>
-        <h2>{{ card.title }}</h2>
-        <p>{{ card.description }}</p>
-        <div class="work-item-foot">
-          <span>{{ card.meta }}</span>
-          <span class="work-item-action">{{ card.action }} →</span>
-        </div>
-      </article>
+      </section>
     </div>
   </section>
 </template>
@@ -205,5 +263,49 @@ const cards = computed(() => {
 .home-section-head p {
   color: var(--color-muted);
   font-size: 14px;
+}
+
+.work-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.work-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.work-group-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 8px;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.work-group-head h3 {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.work-group-head p {
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.work-group-count {
+  flex: none;
+  padding: 2px 10px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.6;
 }
 </style>

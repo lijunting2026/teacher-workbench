@@ -1912,3 +1912,238 @@ export function createPracticePrintDocument(
     body: JSON.stringify(payload),
   })
 }
+
+export type AiMode = 'auto' | 'prompt' | 'paste'
+export type AiDraftMode = 'api' | 'prompt' | 'paste'
+export type AiCommentTone = 'warm' | 'objective' | 'concise'
+export type AiPracticeLayerMode = 'same' | 'layered'
+
+export interface AiStatus {
+  available: boolean
+  provider: string
+  model: string
+  vision_model: string
+  vision_configured: boolean
+  key_source: string
+  prompt_fallback: boolean
+  privacy_mode: string
+  message: string
+}
+
+export interface AiPrivacyMeta {
+  strategy: string
+  desensitized: boolean
+  restored: boolean
+  student_count: number
+}
+
+export interface AiResponse<T = Record<string, unknown>> {
+  available: boolean
+  provider: string
+  model: string
+  mode: AiDraftMode
+  prompt: string
+  draft: T | null
+  message: string
+  draft_only: boolean
+  degraded: boolean
+  privacy: AiPrivacyMeta
+}
+
+export interface AiDraftCommonPayload {
+  mode?: AiMode
+  pasted_result?: string
+}
+
+export interface AiGradingDraftItem {
+  question_id: string
+  question_no: string
+  question_type: string
+  student_answer: string
+  awarded_parts: number[]
+  suggested_score: number | null
+  full_score: number
+  is_blank: boolean
+  confidence: 'high' | 'medium' | 'low' | string
+  reason: string
+  score_detail: string
+  needs_review: boolean
+}
+
+export interface AiGradingDraft {
+  paper_id: string
+  paper_title: string
+  recognized_text: string
+  items: AiGradingDraftItem[]
+  note: string
+  warnings: string[]
+}
+
+export interface AiGradingDraftPayload extends AiDraftCommonPayload {
+  paper_id: string
+  student_id?: string | null
+  student_answer_text?: string
+  image_data_url?: string
+  question_ids?: string[]
+}
+
+export interface AiLectureOutlineError {
+  question_no: string
+  knowledge_points: string[]
+  error_pattern: string
+  teaching_strategy: string
+}
+
+export interface AiLectureOutlineStage {
+  stage: string
+  minutes: number
+  content: string
+  interaction: string
+}
+
+export interface AiLectureOutlineDraft {
+  title: string
+  overview: string
+  objectives: string[]
+  key_points: string[]
+  common_errors: AiLectureOutlineError[]
+  structure: AiLectureOutlineStage[]
+  board_design: string
+  homework: string[]
+  remediation: string[]
+  cautions: string[]
+}
+
+export interface AiLectureOutlinePayload extends AiDraftCommonPayload {
+  exam_id?: string | null
+  paper_id?: string | null
+  class_id?: string | null
+  focus?: string
+}
+
+export interface AiPracticeVariant {
+  prompt: string
+  question_type: string
+  options: string[]
+  answer: string
+  explanation: string
+  knowledge_points: string[]
+  difficulty: PracticeDifficulty | string
+  score: number
+  layer: string
+}
+
+export interface AiPracticeDraft {
+  source_question_id: string
+  source_question_no: string
+  source_prompt: string
+  layer_mode: AiPracticeLayerMode | string
+  variants: AiPracticeVariant[]
+  notes: string[]
+  warnings: string[]
+}
+
+export interface AiPracticeDraftPayload extends AiDraftCommonPayload {
+  question_id?: string | null
+  exam_id?: string | null
+  class_id?: string | null
+  student_id?: string | null
+  count?: number
+  layer_mode?: AiPracticeLayerMode
+  difficulty?: PracticeDifficulty
+  focus?: string
+}
+
+export interface AiStudentCommentDraft {
+  subject_name: string
+  tone: AiCommentTone | string
+  comment: string
+  strengths: string[]
+  growth_areas: string[]
+  suggestions: string[]
+  homework_focus: string
+  cautions: string[]
+}
+
+export interface AiStudentCommentPayload extends AiDraftCommonPayload {
+  student_id: string
+  subject_name?: string | null
+  tone?: AiCommentTone
+  extra_notes?: string
+}
+
+export interface AiTutoringWeek {
+  week: string
+  focus: string
+  tasks: string[]
+  check: string
+}
+
+export interface AiTutoringPlanDraft {
+  subject_name: string
+  goal: string
+  current_status: string
+  strengths: string[]
+  weaknesses: string[]
+  weekly_plan: AiTutoringWeek[]
+  practice_strategy: string[]
+  follow_up: string[]
+  cautions: string[]
+}
+
+export interface AiTutoringPlanPayload extends AiDraftCommonPayload {
+  student_id: string
+  target_id?: string | null
+  exam_id?: string | null
+  subject_name?: string | null
+  focus?: string
+}
+
+export function fetchAiStatus(): Promise<AiStatus> {
+  return apiRequest<AiStatus>('/teaching/evaluation/ai/status')
+}
+
+export function createAiGradingDraft(
+  payload: AiGradingDraftPayload,
+): Promise<AiResponse<AiGradingDraft>> {
+  return apiRequest<AiResponse<AiGradingDraft>>('/teaching/evaluation/ai/grading-draft', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function createAiLectureOutline(
+  payload: AiLectureOutlinePayload,
+): Promise<AiResponse<AiLectureOutlineDraft>> {
+  return apiRequest<AiResponse<AiLectureOutlineDraft>>('/teaching/evaluation/ai/lecture-outline', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function createAiPracticeDraft(
+  payload: AiPracticeDraftPayload,
+): Promise<AiResponse<AiPracticeDraft>> {
+  return apiRequest<AiResponse<AiPracticeDraft>>('/teaching/evaluation/ai/practice-draft', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function createAiStudentComment(
+  payload: AiStudentCommentPayload,
+): Promise<AiResponse<AiStudentCommentDraft>> {
+  return apiRequest<AiResponse<AiStudentCommentDraft>>('/teaching/evaluation/ai/student-comment', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function createAiTutoringPlan(
+  payload: AiTutoringPlanPayload,
+): Promise<AiResponse<AiTutoringPlanDraft>> {
+  return apiRequest<AiResponse<AiTutoringPlanDraft>>('/teaching/evaluation/ai/tutoring-plan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}

@@ -1,5 +1,13 @@
 """ORM 模型导出，供 Alembic 与应用共享。"""
 
+from app.models.application import (
+    ApplicationCriterion,
+    ApplicationGap,
+    ApplicationMaterial,
+    ApplicationProject,
+    ApplicationSection,
+    ApplicationSnapshot,
+)
 from app.models.classroom import (
     ClassWeeklyReport,
     ClassroomLayout,
@@ -68,6 +76,12 @@ from app.models.user import User
 
 __all__ = [
     "ActivityImage",
+    "ApplicationCriterion",
+    "ApplicationGap",
+    "ApplicationMaterial",
+    "ApplicationProject",
+    "ApplicationSection",
+    "ApplicationSnapshot",
     "AfterClassReflection",
     "Assignment",
     "AssignmentSubmission",
@@ -75,9 +89,11 @@ __all__ = [
     "AssessmentQuestion",
     "ClassWeeklyReport",
     "ClassroomLayout",
+    "CurriculumStandardNode",
     "EducationActivity",
     "Exam",
     "ExamScore",
+    "ExternalResourceLink",
     "FamilyContactRecord",
     "GrowthRecord",
     "GradingItem",
@@ -103,6 +119,8 @@ __all__ = [
     "StudentTimelineRecord",
     "TeachingAdjustment",
     "TeachingResource",
+    "TextbookNode",
+    "TextbookVolume",
     "TeacherStatus",
     "TermPlanItem",
     "TimetableChange",
@@ -123,3 +141,9 @@ __all__ = [
     "WorkSummaryVersion",
     "WrongQuestion",
 ]
+from app.models.curriculum import (
+    CurriculumStandardNode,
+    ExternalResourceLink,
+    TextbookNode,
+    TextbookVolume,
+)

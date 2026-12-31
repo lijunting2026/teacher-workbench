@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 
 import AppIcon from '../../components/AppIcon.vue'
+import AiDraftModal from '../../components/AiDraftModal.vue'
 import AttentionPanel from './AttentionPanel.vue'
 import ExamOverviewPanel from './ExamOverviewPanel.vue'
 import GradingWorkbenchPanel from './GradingWorkbenchPanel.vue'
@@ -10,6 +11,7 @@ import PracticePanel from './PracticePanel.vue'
 import { fetchRoster, type Student } from '../../api/classroom'
 import {
   buildLearningReportDraft,
+  createAiLectureOutline,
   commitExamScores,
   createExam,
   createWrongQuestion,
@@ -23,6 +25,7 @@ import {
   updateExamScore,
   updateWrongQuestion,
   type Exam,
+  type AiLectureOutlineDraft,
   type ExamDetail,
   type ExamPayload,
   type ExamScore,
@@ -42,6 +45,7 @@ import {
   formatDateTime,
   todayIso,
 } from './teaching-utils'
+import { useAiDraft } from './ai-draft'
 
 interface ExamDraft {
   class_id: string
@@ -132,6 +136,19 @@ const reportContent = ref('')
 const reportUpdatedAt = ref('')
 const reportGenerating = ref(false)
 const reportSaving = ref(false)
+
+const aiLectureModalOpen = ref(false)
+const aiLectureFocus = ref('')
+const {
+  loading: aiLectureLoading,
+  error: aiLectureError,
+  response: aiLectureResponse,
+  generate: generateAiLecture,
+  parsePaste: parseAiLecturePaste,
+  reset: resetAiLecture,
+} = useAiDraft<AiLectureOutlineDraft>()
+
+const aiLectureDraft = computed(() => aiLectureResponse.value?.draft ?? null)
 
 const selectedExam = computed<Exam | null>(() => {
   if (detail.value) {
@@ -661,6 +678,118 @@ function setReportScope(scope: 'class' | 'student'): void {
   loadReportEditor()
 }
 
+function openAiLectureModal(): void {
+  if (!selectedExamId.value) {
+    return
+  }
+  resetAiLecture()
+  aiLectureFocus.value = ''
+  aiLectureModalOpen.value = true
+}
+
+function closeAiLectureModal(): void {
+  if (!aiLectureLoading.value) {
+    aiLectureModalOpen.value = false
+  }
+}
+
+async function handleAiLectureGenerate(): Promise<void> {
+  if (!selectedExamId.value || aiLectureLoading.value) {
+    return
+  }
+  const result = await generateAiLecture(createAiLectureOutline, {
+    exam_id: selectedExamId.value,
+    class_id: detail.value?.class_id ?? null,
+    focus: aiLectureFocus.value.trim(),
+  })
+  if (result?.mode === 'prompt') {
+    message.info('未配置 DeepSeek API，已切换为提示词复制模式')
+  }
+}
+
+async function handleAiLectureParsePaste(pasted: string): Promise<void> {
+  const result = await parseAiLecturePaste(pasted)
+  if (result?.draft) {
+    message.success('已解析讲评提纲，请核对后填入报告编辑区')
+  }
+}
+
+function formatAiLectureContent(draft: AiLectureOutlineDraft): string {
+  const blocks: string[] = []
+  const cleanList = (items: string[]): string[] =>
+    items.map((item) => item.trim()).filter(Boolean)
+  const toBullets = (items: string[]): string => items.map((item) => `- ${item}`).join('\n')
+
+  if (draft.overview.trim()) {
+    blocks.push(`【学情概述】\n${draft.overview.trim()}`)
+  }
+  const objectives = cleanList(draft.objectives)
+  if (objectives.length) {
+    blocks.push(`【讲评目标】\n${toBullets(objectives)}`)
+  }
+  const keyPoints = cleanList(draft.key_points)
+  if (keyPoints.length) {
+    blocks.push(`【讲评重点】\n${toBullets(keyPoints)}`)
+  }
+  if (draft.common_errors.length) {
+    const lines = draft.common_errors.map((item) => {
+      const points = cleanList(item.knowledge_points)
+      const head = [item.question_no ? `第 ${item.question_no} 题` : '', points.length ? `（${points.join('、')}）` : '']
+        .join('')
+      const first = `- ${head ? `${head}：` : ''}${item.error_pattern.trim() || '待补充典型错因'}`
+      const strategy = item.teaching_strategy.trim()
+      return strategy ? `${first}\n  讲评策略：${strategy}` : first
+    })
+    blocks.push(`【典型错因与讲评策略】\n${lines.join('\n')}`)
+  }
+  if (draft.structure.length) {
+    const lines = draft.structure.map((item, index) => {
+      const title = `${index + 1}. ${item.stage || `环节${index + 1}`}${item.minutes ? `（${item.minutes} 分钟）` : ''}`
+      const details: string[] = []
+      if (item.content.trim()) {
+        details.push(`   内容：${item.content.trim()}`)
+      }
+      if (item.interaction.trim()) {
+        details.push(`   互动/检测：${item.interaction.trim()}`)
+      }
+      return [title, ...details].join('\n')
+    })
+    blocks.push(`【课堂流程】\n${lines.join('\n')}`)
+  }
+  if (draft.board_design.trim()) {
+    blocks.push(`【板书设计】\n${draft.board_design.trim()}`)
+  }
+  const homework = cleanList(draft.homework)
+  if (homework.length) {
+    blocks.push(`【课后作业】\n${toBullets(homework)}`)
+  }
+  const remediation = cleanList(draft.remediation)
+  if (remediation.length) {
+    blocks.push(`【个别辅导】\n${toBullets(remediation)}`)
+  }
+  const cautions = cleanList(draft.cautions)
+  if (cautions.length) {
+    blocks.push(`【注意事项】\n${toBullets(cautions)}`)
+  }
+  return blocks.join('\n\n')
+}
+
+function applyAiLectureDraft(): void {
+  const draft = aiLectureDraft.value
+  if (!draft) {
+    return
+  }
+  const title = draft.title.trim() || '错题讲评提纲'
+  reportScope.value = 'class'
+  reportStudentId.value = ''
+  reportTitle.value = `${selectedExam.value?.name || '本次考试'} · ${title}`
+  reportContent.value = formatAiLectureContent(draft)
+  reportUpdatedAt.value = ''
+  detailTab.value = 'reports'
+  aiLectureModalOpen.value = false
+  message.success('讲评提纲已填入报告编辑区，请核对修改后手动保存')
+}
+
 async function generateReportDraft(): Promise<void> {
   if (!selectedExamId.value || reportGenerating.value) {
     return
@@ -1134,10 +1263,20 @@ onMounted(() => {
                   <h4>错题与薄弱点</h4>
                   <p>按题记录知识点、答错人数与难度，并可关联到对应教案。</p>
                 </div>
-                <button type="button" class="cls-btn primary small add-wrong-btn" @click="openWrongCreate">
-                  <AppIcon name="plus" :size="14" />
-                  新增错题
-                </button>
+                <div class="wrong-toolbar-actions">
+                  <button
+                    type="button"
+                    class="cls-btn secondary small ai-lecture-open-btn"
+                    @click="openAiLectureModal"
+                  >
+                    <AppIcon name="knowledge" :size="14" />
+                    AI 讲评提纲
+                  </button>
+                  <button type="button" class="cls-btn primary small add-wrong-btn" @click="openWrongCreate">
+                    <AppIcon name="plus" :size="14" />
+                    新增错题
+                  </button>
+                </div>
               </div>
 
               <div v-if="detail?.wrong_questions.length" class="wrong-question-list">
@@ -1350,6 +1489,109 @@ onMounted(() => {
         </form>
       </div>
     </Teleport>
+
+    <AiDraftModal
+      :open="aiLectureModalOpen"
+      title="AI 讲评提纲"
+      subtitle="依据本次考试正式错题统计生成讲评结构；确认后填入「学情报告」编辑区，不会自动保存。"
+      :response="aiLectureResponse"
+      :loading="aiLectureLoading"
+      :error="aiLectureError"
+      generate-label="生成讲评提纲"
+      apply-label="填入报告编辑区"
+      @close="closeAiLectureModal"
+      @generate="handleAiLectureGenerate"
+      @parse-paste="handleAiLectureParsePaste"
+      @apply="applyAiLectureDraft"
+    >
+      <template #controls>
+        <div class="ai-lecture-controls">
+          <label class="cls-field">
+            <span>讲评侧重点（选填）</span>
+            <input
+              v-model="aiLectureFocus"
+              class="cls-input"
+              type="text"
+              maxlength="300"
+              placeholder="例如：重点讲第 2 题分问书写，控制在 15 分钟"
+            />
+          </label>
+          <p class="ai-lecture-tip">
+            应用会替换「班级学情」编辑区当前内容，保存前请核对；切回个人视角会恢复已保存报告。
+          </p>
+        </div>
+      </template>
+      <template #draft>
+        <div v-if="aiLectureDraft" class="ai-lecture-preview">
+          <div v-if="aiLectureDraft.cautions.length" class="cls-notice warning">
+            <ul>
+              <li v-for="item in aiLectureDraft.cautions" :key="item">{{ item }}</li>
+            </ul>
+          </div>
+          <section v-if="aiLectureDraft.overview" class="ai-lecture-section">
+            <h3>学情概述</h3>
+            <p>{{ aiLectureDraft.overview }}</p>
+          </section>
+          <section v-if="aiLectureDraft.objectives.length" class="ai-lecture-section">
+            <h3>讲评目标</h3>
+            <ul>
+              <li v-for="item in aiLectureDraft.objectives" :key="item">{{ item }}</li>
+            </ul>
+          </section>
+          <section v-if="aiLectureDraft.key_points.length" class="ai-lecture-section">
+            <h3>讲评重点</h3>
+            <ul>
+              <li v-for="item in aiLectureDraft.key_points" :key="item">{{ item }}</li>
+            </ul>
+          </section>
+          <section v-if="aiLectureDraft.common_errors.length" class="ai-lecture-section">
+            <h3>典型错因与讲评策略</h3>
+            <div
+              v-for="(item, index) in aiLectureDraft.common_errors"
+              :key="index"
+              class="ai-lecture-error"
+            >
+              <strong>
+                {{ item.question_no ? `第 ${item.question_no} 题` : '典型错因' }}
+                {{ item.knowledge_points.length ? ` · ${item.knowledge_points.join('、')}` : '' }}
+              </strong>
+              <p>{{ item.error_pattern || '待补充典型错因' }}</p>
+              <small v-if="item.teaching_strategy">讲评策略：{{ item.teaching_strategy }}</small>
+            </div>
+          </section>
+          <section v-if="aiLectureDraft.structure.length" class="ai-lecture-section">
+            <h3>课堂流程</h3>
+            <div
+              v-for="(item, index) in aiLectureDraft.structure"
+              :key="index"
+              class="ai-lecture-stage"
+            >
+              <strong>
+                {{ index + 1 }}. {{ item.stage }}{{ item.minutes ? `（${item.minutes} 分钟）` : '' }}
+              </strong>
+              <p v-if="item.content">{{ item.content }}</p>
+              <small v-if="item.interaction">互动 / 检测：{{ item.interaction }}</small>
+            </div>
+          </section>
+          <section v-if="aiLectureDraft.board_design" class="ai-lecture-section">
+            <h3>板书设计</h3>
+            <p class="ai-lecture-pre">{{ aiLectureDraft.board_design }}</p>
+          </section>
+          <section v-if="aiLectureDraft.homework.length" class="ai-lecture-section">
+            <h3>课后作业</h3>
+            <ul>
+              <li v-for="item in aiLectureDraft.homework" :key="item">{{ item }}</li>
+            </ul>
+          </section>
+          <section v-if="aiLectureDraft.remediation.length" class="ai-lecture-section">
+            <h3>个别辅导</h3>
+            <ul>
+              <li v-for="item in aiLectureDraft.remediation" :key="item">{{ item }}</li>
+            </ul>
+          </section>
+        </div>
+      </template>
+    </AiDraftModal>
 
     <Teleport to="body">
       <div v-if="scoreModalOpen && editingScore" class="cls-modal-layer" role="dialog" aria-modal="true" aria-label="修改成绩">
@@ -1986,4 +2228,112 @@ onMounted(() => {
     margin-left: 0;
   }
 }
+.wrong-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-lecture-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ai-lecture-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-lecture-tip {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(236, 231, 220, 0.6);
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ai-lecture-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-lecture-preview .cls-notice {
+  margin: 0;
+}
+
+.ai-lecture-preview .cls-notice ul,
+.ai-lecture-section ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ai-lecture-section {
+  padding: 11px 13px;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.78);
+}
+
+.ai-lecture-section h3 {
+  margin: 0 0 6px;
+  color: var(--color-ink);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+.ai-lecture-section p,
+.ai-lecture-section li {
+  color: var(--color-ink-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ai-lecture-section p {
+  margin: 0;
+}
+
+.ai-lecture-pre {
+  white-space: pre-wrap;
+}
+
+.ai-lecture-error,
+.ai-lecture-stage {
+  padding: 8px 0;
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.ai-lecture-error:first-of-type,
+.ai-lecture-stage:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ai-lecture-error strong,
+.ai-lecture-stage strong {
+  display: block;
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ai-lecture-error p,
+.ai-lecture-stage p {
+  margin: 3px 0 0;
+}
+
+.ai-lecture-error small,
+.ai-lecture-stage small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
 </style>
